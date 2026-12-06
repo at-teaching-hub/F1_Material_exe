@@ -1,0 +1,3804 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DT_F1_02｜材料積木冒險王國</title>
+  <!-- html2pdf.js CDN（支援一鍵直接匯出繁體中文高清 PDF 成績單，離線時自動無縫啟用內建列印存 PDF 引擎） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --brick-blue: #1d4ed8;
+      --brick-blue-light: #eff6ff;
+      --brick-blue-border: #bfdbfe;
+      --brick-yellow: #facc15;
+      --brick-yellow-dark: #ca8a04;
+      --brick-yellow-bg: #fefce8;
+      --brick-red: #ef4444;
+      --brick-red-bg: #fef2f2;
+      --brick-red-border: #fecaca;
+      --brick-green: #10b981;
+      --brick-green-dark: #059669;
+      --brick-green-bg: #ecfdf5;
+      --brick-green-border: #a7f3d0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --locked: #cbd5e1;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-brick: 0 5px 0 rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      /* 經典積木圓點底紋（極淡、無壓迫感） */
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 16px 16px 52px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* 積木顆粒裝飾條 */
+    .brick-studs-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brick-stud {
+      width: 16px;
+      height: 7px;
+      border-radius: 4px 4px 0 0;
+      background: var(--brick-yellow);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .brick-stud.blue { background: var(--brick-blue); }
+    .brick-stud.red { background: var(--brick-red); }
+    .brick-stud.green { background: var(--brick-green); }
+
+    /* 遮罩視窗（學生登入 & 教師管理） */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9000;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    #teacherOverlay {
+      z-index: 10000;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border-radius: 20px;
+      max-width: 460px;
+      width: 100%;
+      padding: 26px 26px 22px;
+      border: 2.5px solid var(--text-main);
+      box-shadow: 0 8px 0 var(--brick-blue);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .modal-box h2 {
+      color: var(--text-main);
+      font-size: 1.42rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .modal-box p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.96rem;
+      background: #ffffff;
+      color: var(--text-main);
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--brick-blue);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+
+    .form-group input[readonly] {
+      background-color: #f1f5f9;
+      color: var(--brick-blue);
+      font-weight: 800;
+      cursor: not-allowed;
+    }
+
+    .lookup-status-text {
+      font-size: 0.84rem;
+      margin-top: 5px;
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .alert-msg {
+      display: none;
+      background: var(--brick-red-bg);
+      color: var(--brick-red);
+      border: 1.5px solid var(--brick-red-border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .alert-msg.ok {
+      background: var(--brick-green-bg);
+      color: var(--brick-green-dark);
+      border-color: var(--brick-green-border);
+    }
+
+    /* 經典積木立體按壓按鈕 */
+    .btn-brick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--brick-blue);
+      color: #ffffff;
+      border: 2px solid var(--text-main);
+      box-shadow: 0 4px 0 var(--text-main);
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 46px;
+      text-decoration: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .btn-brick:hover:not(:disabled):not(.disabled-link) {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--text-main);
+    }
+
+    .btn-brick:active:not(:disabled):not(.disabled-link) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--text-main);
+    }
+
+    .btn-brick:disabled,
+    .btn-brick.disabled-link {
+      background: var(--locked);
+      border-color: #94a3b8;
+      box-shadow: 0 3px 0 #94a3b8;
+      color: #ffffff;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-brick.yellow {
+      background: var(--brick-yellow);
+      color: var(--text-main);
+    }
+
+    .btn-brick.green {
+      background: var(--brick-green);
+      color: #ffffff;
+    }
+
+    .btn-brick.red {
+      background: var(--brick-red);
+      color: #ffffff;
+    }
+
+    .btn-brick.slate {
+      background: #475569;
+      color: #ffffff;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .modal-footer-link {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1.5px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .teacher-divider {
+      margin: 14px 0;
+      border-top: 1.5px dashed var(--border);
+      padding-top: 14px;
+    }
+
+    /* 積木冒險頂部導覽列 */
+    header {
+      background: var(--bg-card);
+      border: 2px solid var(--text-main);
+      border-radius: var(--radius-lg);
+      padding: 13px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 5px 0 var(--brick-blue);
+    }
+
+    .header-main-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-block {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .course-code-badge {
+      background: var(--brick-red);
+      color: #ffffff;
+      border: 1.5px solid var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    h1 {
+      font-size: 1.36rem;
+      color: var(--text-main);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle-chip {
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      border: 1.5px solid var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+    }
+
+    .header-status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .student-pill {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .attempt-pill {
+      background: var(--brick-yellow-bg);
+      border: 1.5px solid #facc15;
+      padding: 4px 12px;
+      border-radius: 99px;
+      color: #854d0e;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .score-pill {
+      background: var(--brick-blue);
+      color: #ffffff;
+      border: 1.5px solid var(--text-main);
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 4px 14px;
+      border-radius: 99px;
+    }
+
+    .btn-ghost {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      padding: 4px 11px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: var(--brick-blue-light);
+      color: var(--brick-blue);
+      border-color: var(--brick-blue);
+    }
+
+    /* 積木冒險關卡地圖 */
+    .pipeline-card {
+      background: var(--bg-card);
+      border: 2px solid var(--text-main);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 5px 0 var(--brick-yellow);
+    }
+
+    .pipeline-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-main);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .step-node {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+      transition: transform 0.14s;
+    }
+
+    .step-node:not(.locked):hover {
+      transform: translateY(-2px);
+    }
+
+    .step-node.locked {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    /* 方形圓角積木關卡塊 */
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 2px solid #94a3b8;
+      box-shadow: 0 3px 0 #94a3b8;
+      color: var(--text-muted);
+      font-weight: 900;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+      transition: all 0.18s;
+    }
+
+    .step-node.active .step-circle {
+      border-color: var(--text-main);
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      box-shadow: 0 4px 0 var(--text-main);
+      transform: scale(1.08);
+    }
+
+    .step-node.completed .step-circle {
+      border-color: var(--text-main);
+      background: var(--brick-green);
+      box-shadow: 0 3px 0 var(--text-main);
+      color: #ffffff;
+    }
+
+    .step-node.failed-zero .step-circle {
+      border-color: var(--text-main);
+      background: var(--brick-red);
+      box-shadow: 0 3px 0 var(--text-main);
+      color: #ffffff;
+    }
+
+    .step-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .step-status {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .step-line {
+      flex: 1;
+      height: 4px;
+      background: #e2e8f0;
+      margin: 16px -6px 0;
+      z-index: 1;
+      border-radius: 99px;
+      transition: background 0.3s;
+    }
+
+    .step-line.completed {
+      background: var(--brick-green);
+    }
+
+    .step-line.failed-zero {
+      background: var(--brick-red);
+    }
+
+    /* 主內容積木卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--text-main);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.1);
+    }
+
+    .card-header {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-tag {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 3px 11px;
+      border-radius: 99px;
+      background: var(--brick-blue-light);
+      color: var(--brick-blue);
+      border: 1.5px solid var(--brick-blue-border);
+    }
+
+    /* 首頁：語音冒險起點 */
+    .home-stage-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .home-stage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .audio-hero-panel {
+      background: var(--brick-blue-light);
+      border: 2px solid var(--brick-blue);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .audio-hero-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .audio-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--brick-yellow);
+      border: 2px solid var(--text-main);
+      box-shadow: 0 3px 0 var(--text-main);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .audio-hero-head h3 {
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .audio-hero-head p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .standalone-audio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .play-control-unit {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 僅裁切出 Google Drive 圓形播放按鈕（無黑色音軌） */
+    .drive-round-play-wrap {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      padding: 2px;
+      background: var(--brick-yellow);
+      border: 2px solid var(--text-main);
+      box-shadow: 0 3px 0 var(--text-main);
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .drive-round-play-crop {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #202124;
+    }
+
+    .drive-round-play-crop iframe {
+      position: absolute;
+      top: -5px;
+      left: -30px;
+      width: 340px;
+      height: 84px;
+      border: none;
+    }
+
+    .play-status-label {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--brick-blue);
+    }
+
+    .speed-selector-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: #ffffff;
+      border: 1.5px solid var(--text-main);
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+
+    .speed-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 0 5px;
+    }
+
+    .speed-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .speed-btn:hover {
+      background: var(--brick-blue-light);
+      color: var(--brick-blue);
+    }
+
+    .speed-btn.active {
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      border: 1.5px solid var(--text-main);
+    }
+
+    /* 單一條唯讀播放進度條（無黑色音軌、不可點擊跳聽） */
+    .single-progress-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: #ffffff;
+      border: 1.5px solid var(--text-main);
+      border-radius: 99px;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .single-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brick-blue), var(--brick-green));
+      border-radius: 99px;
+      transition: width 0.2s linear;
+    }
+
+    .player-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-main);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .anti-skip-chip {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 99px;
+    }
+
+    .webview-tip-banner {
+      display: none;
+      background: var(--brick-yellow-bg);
+      border: 1.5px solid #facc15;
+      color: #854d0e;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .quest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .quest-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quest-card {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--brick-blue);
+      border-radius: 12px;
+      padding: 13px 14px;
+      transition: transform 0.14s;
+    }
+
+    .quest-card:nth-child(2) { border-left-color: var(--brick-red); }
+    .quest-card:nth-child(3) { border-left-color: var(--brick-green); }
+    .quest-card:nth-child(4) { border-left-color: var(--brick-yellow-dark); }
+
+    .quest-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .quest-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .quest-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+    }
+
+    /* 主教學區：左視覺圖解 + 右積木檢查點 */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .stage-grid {
+        grid-template-columns: 1fr;
+      }
+      .step-label {
+        font-size: 0.7rem;
+      }
+    }
+
+    .canvas-box {
+      border: 2px solid var(--text-main);
+      border-radius: 14px;
+      background: #f8fafd;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .diagram-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 12px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .diagram-controls span {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      padding: 6px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      border-radius: 10px;
+      border: 1.5px solid var(--text-main);
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .toggle-btn.active {
+      background: var(--brick-green);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--text-main);
+    }
+
+    .toggle-btn.risk-toggle.active {
+      background: var(--brick-red);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--text-main);
+    }
+
+    .objective-banner {
+      background: var(--brick-yellow-bg);
+      border: 1.5px solid #facc15;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .obj-tag {
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      border: 1.5px solid var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .obj-text {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .visual-points-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .visual-points-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vp-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .vp-keyword {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--brick-blue);
+    }
+
+    .vp-keyword.alert {
+      color: var(--brick-green-dark);
+    }
+
+    .vp-desc {
+      font-size: 0.88rem;
+      color: var(--text-main);
+      line-height: 1.48;
+    }
+
+    /* 知識檢查點 */
+    .checkpoint-box {
+      background: var(--bg-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .cp-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cp-badge {
+      background: var(--brick-blue);
+      color: #ffffff;
+      border: 1.5px solid var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 8px;
+    }
+
+    .cp-tries-pill {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 99px;
+      background: var(--brick-yellow-bg);
+      color: #854d0e;
+      border: 1.5px solid #facc15;
+    }
+
+    .cp-question {
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    .cp-options label {
+      display: flex;
+      align-items: flex-start;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.5;
+      transition: all 0.14s ease;
+    }
+
+    .cp-options label:hover:not(.disabled-opt) {
+      background: var(--brick-blue-light);
+      border-color: var(--brick-blue);
+      transform: translateX(2px);
+    }
+
+    .cp-options label.disabled-opt {
+      opacity: 0.72;
+      cursor: not-allowed;
+      background: #f1f5f9;
+    }
+
+    .cp-options input {
+      margin-top: 4px;
+      margin-right: 11px;
+      transform: scale(1.15);
+      accent-color: var(--brick-blue);
+    }
+
+    .feedback-msg {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .feedback-msg.pass {
+      background: var(--brick-green-bg);
+      border: 1.5px solid var(--brick-green);
+      color: var(--brick-green-dark);
+    }
+
+    .feedback-msg.fail {
+      background: var(--brick-red-bg);
+      border: 1.5px solid var(--brick-red);
+      color: var(--brick-red);
+    }
+
+    .feedback-msg.warn {
+      background: var(--brick-yellow-bg);
+      border: 1.5px solid #eab308;
+      color: #854d0e;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+
+    /* 第 5 階段：總溫習與隨機 10 題終極挑戰 */
+    .final-stage-container {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .drive-resources-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .drive-resources-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .drive-resource-card {
+      background: var(--brick-blue-light);
+      border: 2px solid var(--brick-blue);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drive-resource-card h4 {
+      color: var(--text-main);
+      font-size: 1.02rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .drive-resource-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .revision-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .rev-card {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--brick-blue);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+
+    .rev-card h4 {
+      color: var(--text-main);
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rev-card h4 span {
+      font-size: 0.74rem;
+      color: var(--text-main);
+      background: var(--brick-yellow);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .rev-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rev-tag-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+    }
+
+    .challenge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .ch-q-card {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .ch-q-card.graded-correct {
+      border-color: var(--brick-green);
+      background: var(--brick-green-bg);
+    }
+
+    .ch-q-card.graded-wrong {
+      border-color: var(--brick-red);
+      background: var(--brick-red-bg);
+    }
+
+    .ch-q-title {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .ch-q-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      background: var(--brick-yellow);
+      color: var(--text-main);
+      padding: 2px 9px;
+      border-radius: 6px;
+      margin-right: 6px;
+      font-weight: 800;
+    }
+
+    .ch-options label {
+      display: block;
+      padding: 10px 14px;
+      margin-bottom: 7px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 0.94rem;
+      font-weight: 600;
+      transition: all 0.14s;
+    }
+
+    .ch-options label:hover {
+      background: var(--brick-blue-light);
+      border-color: var(--brick-blue);
+    }
+
+    .ch-options input {
+      margin-right: 9px;
+      accent-color: var(--brick-blue);
+    }
+
+    .ch-explain {
+      display: none;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 10px;
+    }
+
+    .ch-explain.ok {
+      background: #ffffff;
+      color: var(--brick-green-dark);
+      border: 1.5px solid var(--brick-green);
+    }
+
+    .ch-explain.no {
+      background: #ffffff;
+      color: var(--brick-red);
+      border: 1.5px solid var(--brick-red);
+    }
+
+    .summary-banner {
+      display: none;
+      margin-top: 20px;
+      background: var(--brick-green-bg);
+      border: 2px solid var(--text-main);
+      box-shadow: 0 5px 0 var(--brick-green);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .summary-banner h3 {
+      color: var(--brick-green-dark);
+      margin-bottom: 8px;
+      font-size: 1.18rem;
+      font-weight: 900;
+    }
+
+    .sync-status-box {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 10px 0;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .record-preview {
+      background: #ffffff;
+      border: 1.5px solid var(--brick-green-border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      margin: 10px 0 14px;
+      word-break: break-all;
+    }
+
+    .sheet-action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. 學生登入視窗 -->
+  <div class="modal-overlay" id="loginOverlay">
+    <div class="modal-box">
+      <div class="brick-studs-bar">
+        <span class="brick-stud red"></span>
+        <span class="brick-stud"></span>
+        <span class="brick-stud blue"></span>
+        <span class="brick-stud green"></span>
+      </div>
+      <span class="modal-badge">🧱 DT_F1_02｜積木冒險王國</span>
+      <h2 id="loginModalTitle">歡迎來到材料積木基地</h2>
+      <p>輸入<strong>班別</strong>與<strong>班號</strong>，系統會自動核對你的冒險者姓名。</p>
+
+      <div class="alert-msg" id="loginError"></div>
+
+      <div class="form-group">
+        <label for="inputStuClass">1. 班別（例如：1A）</label>
+        <input type="text" id="inputStuClass" placeholder="輸入班別" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputStuNo">2. 班號（例如：05 或 5）</label>
+        <input type="text" id="inputStuNo" placeholder="輸入班號" autocomplete="off" />
+        <div class="lookup-status-text" id="lookupStatusText"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="inputStuName">3. 學生姓名</label>
+        <input type="text" id="inputStuName" placeholder="核對後自動顯示" readonly />
+      </div>
+
+      <button type="button" class="btn-brick yellow btn-full" id="btnStartCourse" disabled>出發！開啟積木冒險 →</button>
+
+      <div class="modal-footer-link">
+        <span id="apiStatusHint">名冊連線：檢查中...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 教師隱藏管理視窗（僅按 Shift + Ctrl + L 喚出） -->
+  <div class="modal-overlay" id="teacherOverlay" style="display: none;">
+    <div class="modal-box">
+      <span class="modal-badge">教師管理模式</span>
+      <h2>課程連結與關卡設定</h2>
+      <p>驗證密碼後可更新接口連結，或直接跳轉至任意關卡進行課堂示範。</p>
+
+      <div class="alert-msg" id="teacherAlert"></div>
+
+      <div class="form-group">
+        <label for="teacherPwdInput">管理密碼</label>
+        <input type="password" id="teacherPwdInput" placeholder="請輸入密碼" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="apiUrlInput">1. Google Apps Script 接口（/exec）</label>
+        <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+
+      <div class="form-group">
+        <label for="audioDriveUrlInput">2. 首頁《語音導學》音訊檔路徑</label>
+        <input type="text" id="audioDriveUrlInput" placeholder="material_audio.MP3" />
+      </div>
+
+      <div class="form-group">
+        <label for="mindMapDriveUrlInput">3. 第 5 階段《Mind Map》Google Drive 連結</label>
+        <input type="url" id="mindMapDriveUrlInput" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
+      </div>
+
+      <div class="form-group">
+        <label for="photoDriveUrlInput">4. 第 5 階段《材料圖解指南》Google Drive 連結</label>
+        <input type="url" id="photoDriveUrlInput" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
+      </div>
+
+      <button type="button" class="btn-brick btn-full" id="btnSaveTeacherSettings">驗證密碼並儲存設定</button>
+
+      <div class="teacher-divider">
+        <div class="form-group">
+          <label for="teacherJumpStageSelect">快速跳轉關卡（課堂示範）</label>
+          <select id="teacherJumpStageSelect">
+            <option value="0">起點：語音任務簡報</option>
+            <option value="1">第 1 關：天然與人造材料</option>
+            <option value="2">第 2 關：塑膠分類與亞加力</option>
+            <option value="3">第 3 關：木材分類（軟木與硬木）</option>
+            <option value="4">第 4A 關：黑色金屬（鋼鐵材料）</option>
+            <option value="5">第 4B 關：有色金屬（非鐵金屬）</option>
+            <option value="6">第 4C 關：稀有金屬與資源安全</option>
+            <option value="7">終極關卡：總溫習與隨機 10 題挑戰</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn-brick green btn-full" id="btnTeacherEnterStage">進入該關卡 →</button>
+          <button type="button" class="btn-brick slate" id="btnCloseTeacher" style="width: 36%;">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 經典積木冒險頂部導覽列 -->
+    <header>
+      <div class="header-main-row">
+        <div class="title-block">
+          <span class="course-code-badge" id="courseCodeBadge">DT_F1_02</span>
+          <h1>三種主要材料分類冒險王國</h1>
+          <span class="subtitle-chip">🧱 中一設計與科技</span>
+        </div>
+
+        <div class="header-status-group">
+          <span class="student-pill" id="displayStudentInfo">尚未登入</span>
+          <span class="attempt-pill" id="attemptStatusBadge">第 1 / 2 次挑戰</span>
+          <span class="score-pill" id="totalScorePill">⭐ 積分：0 / 22</span>
+          <button type="button" class="btn-ghost" id="btnReopenLogin">切換學生</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 積木關卡地圖進度列 -->
+    <div class="pipeline-card">
+      <div class="pipeline-top">
+        <span>🗺️ 積木冒險地圖（聽完語音簡報 → 收集 6 塊材料積木 → 終極 10 題大挑戰）</span>
+        <span id="progressText">目前站點：第 1 / 8 站</span>
+      </div>
+      <div class="stepper" id="stepperContainer"></div>
+    </div>
+
+    <!-- 0. 首頁（起點）：語音導學任務 -->
+    <div class="home-stage-grid" id="homeIntroStage">
+      <div class="card">
+        <div class="card-header">
+          <span>🎧 任務起點：收聽語音簡報</span>
+          <span class="pill-tag" id="homeAudioBadge">聽畢自動解鎖第 1 關</span>
+        </div>
+
+        <div class="audio-hero-panel">
+          <div class="audio-hero-head">
+            <div class="audio-avatar">🤖</div>
+            <div>
+              <h3>拔河機器人背後的稀土戰爭</h3>
+              <p>戴上耳機按下播放鍵收聽（支援 1x 至 2x 倍速，不可跳聽）。</p>
+            </div>
+          </div>
+
+          <div class="webview-tip-banner" id="webviewTipBanner">
+            💡 偵測到你正在 App 內建瀏覽器（如 OneNote）開啟：若按播放後沒有聲音，請按右上角「⋯」選擇<strong>「以 Safari / Chrome 開啟」</strong>並開啟裝置音量。
+          </div>
+
+          <audio id="bgAudioPlayer" preload="metadata" playsinline webkit-playsinline style="display: none;"></audio>
+
+          <!-- 獨立播放按鈕 + 倍速選擇（1, 1.25, 1.5, 1.75, 2 倍速），無黑色音軌 -->
+          <div class="standalone-audio-controls">
+            <div class="play-control-unit">
+              <button type="button" class="btn-brick" id="btnAudioPlayPause">
+                ▶ 播放語音
+              </button>
+
+              <div class="drive-round-play-wrap" id="driveRoundPlayWrap" title="點擊播放或暫停語音">
+                <div class="drive-round-play-crop">
+                  <iframe id="driveRoundIframe" src="" allow="autoplay"></iframe>
+                </div>
+              </div>
+              <span class="play-status-label" id="drivePlayStatusLabel" style="display: none;">點擊圓鈕播放</span>
+            </div>
+
+            <div class="speed-selector-group" id="speedSelectorGroup" role="group" aria-label="播放倍速選擇">
+              <span class="speed-label">倍速：</span>
+              <button type="button" class="speed-btn active" data-rate="1">1x</button>
+              <button type="button" class="speed-btn" data-rate="1.25">1.25x</button>
+              <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+              <button type="button" class="speed-btn" data-rate="1.75">1.75x</button>
+              <button type="button" class="speed-btn" data-rate="2">2x</button>
+            </div>
+          </div>
+
+          <!-- 單一條播放進度顯示（無黑色音軌、不可點擊跳聽） -->
+          <div class="single-progress-track" title="播放進度顯示（不可跳聽）">
+            <div class="single-progress-fill" id="bgAudioProgressFill"></div>
+          </div>
+
+          <div class="player-meta-row">
+            <span id="bgAudioTimeText">播放時間：00:00 / 13:36（0%）</span>
+            <span class="anti-skip-chip" id="bgAudioStateHint">🔒 不可跳聽・支援 1x–2x 倍速</span>
+          </div>
+        </div>
+
+        <div class="action-row" style="margin-top: 8px;">
+          <button type="button" class="btn-brick btn-full" id="btnEnterStage1" disabled>
+            🔒 完整收聽語音後，即可進入第 1 關
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>🔍 冒險線索：4 大材料積木箱</span>
+          <span class="pill-tag" style="background: var(--brick-yellow-bg); color: #854d0e; border-color: #facc15;">邊聽邊找答案</span>
+        </div>
+
+        <div class="quest-grid">
+          <div class="quest-card">
+            <div class="quest-title">🌿 1. 天然 vs 人造</div>
+            <div class="quest-desc">天然材料直接來自大自然；人造材料靠加工合成獲得更強性能。</div>
+          </div>
+          <div class="quest-card">
+            <div class="quest-title">🔥 2. 熱塑性 vs 熱固性</div>
+            <div class="quest-desc">熱塑性遇熱軟化可重塑（如亞加力）；熱固性定型後耐熱不變形。</div>
+          </div>
+          <div class="quest-card">
+            <div class="quest-title">🌲 3. 軟木 vs 硬木</div>
+            <div class="quest-desc">軟木（松、檜）輕巧易加工；硬木（橡、柚）堅硬耐磨又防潮。</div>
+          </div>
+          <div class="quest-card">
+            <div class="quest-title">🌏 4. 金屬與稀土安全</div>
+            <div class="quest-desc">分清鋼鐵與有色金屬，妥善回收舊電器守護國家稀有資源。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A. 第 1 ~ 4C 關雙欄互動區 -->
+    <div class="stage-grid" id="regularStageGrid" style="display: none;">
+      <div class="card">
+        <div class="card-header">
+          <span id="diagramTitle">互動情境圖解</span>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="lessonCanvas" width="560" height="310"></canvas>
+        </div>
+
+        <div class="diagram-controls" id="diagramControlsBar">
+          <span id="controlPrompt">點選切換對比：</span>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn active" id="modeSafeBtn">✓ 正確選材</button>
+            <button type="button" class="toggle-btn risk-toggle" id="modeRiskBtn">✗ 常見誤區</button>
+          </div>
+        </div>
+
+        <div class="objective-banner">
+          <span class="obj-tag">本關任務</span>
+          <div class="obj-text" id="stageObjective"></div>
+        </div>
+
+        <div class="visual-points-grid" id="stageVisualCards"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>🎯 積木闖關小測驗</span>
+          <span class="pill-tag" id="stageScoreBadge">未作答</span>
+        </div>
+
+        <div class="checkpoint-box">
+          <div class="cp-top-row">
+            <span class="cp-badge" id="cpBadge">第 1 關（2 分）</span>
+            <span class="cp-tries-pill" id="cpTriesPill">剩餘機會：2 / 2 次</span>
+          </div>
+          <div class="cp-question" id="cpQuestion"></div>
+          <div class="cp-options" id="cpOptions"></div>
+
+          <div class="feedback-msg" id="feedbackMsg"></div>
+
+          <div class="action-row">
+            <button type="button" class="btn-brick" id="submitAnsBtn">提交答案</button>
+            <button type="button" class="btn-brick green" id="nextStageBtn" style="display: none;">前往下一關 →</button>
+            <button type="button" class="btn-brick yellow" id="btnTeacherUnlockNext" style="display: none;">老師解鎖：前往下一關 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B. 終極關卡（第 5 階段）：心智圖與圖解連結 + 精華速覽 + 隨機 10 題挑戰 -->
+    <div class="final-stage-container" id="finalStageContainer">
+      <div class="card">
+        <div class="card-header">
+          <span>🗺️ 終極備戰：全課心智圖與精華速覽</span>
+          <span class="pill-tag">溫習後挑戰下方 10 題</span>
+        </div>
+
+        <div class="drive-resources-grid">
+          <div class="drive-resource-card">
+            <div>
+              <h4>📌 全課知識心智圖（Mind Map）</h4>
+              <p>開啟雲端心智圖，一覽本課所有材料分類脈絡。</p>
+            </div>
+            <a id="btnOpenDriveMindMap" href="#" target="_blank" rel="noopener noreferrer" class="btn-brick btn-full disabled-link">
+              開啟 Mind Map 心智圖 ↗
+            </a>
+            <div id="mindMapStatusText" style="font-size: 0.82rem; font-weight: 700; color: #854d0e;">
+              尚未設定 Mind Map 連結
+            </div>
+          </div>
+
+          <div class="drive-resource-card">
+            <div>
+              <h4>📊 材料圖解指南（特性與永續循環）</h4>
+              <p>開啟高清圖解指南，對比材料優缺點與環保回收行動。</p>
+            </div>
+            <a id="btnOpenDrivePhoto" href="#" target="_blank" rel="noopener noreferrer" class="btn-brick btn-full disabled-link">
+              開啟材料圖解指南 ↗
+            </a>
+            <div id="photoStatusText" style="font-size: 0.82rem; font-weight: 700; color: #854d0e;">
+              尚未設定圖解指南連結
+            </div>
+          </div>
+        </div>
+
+        <div class="revision-grid">
+          <div class="rev-card">
+            <h4>1. 天然與人造材料 <span>兩大來源</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">🌿 <strong>植物</strong>：木材、竹、棉、天然橡膠</span>
+              <span class="rev-tag-item">🐑 <strong>動物/礦物</strong>：羊毛、皮革、黏土、石材</span>
+              <span class="rev-tag-item">🧪 <strong>人造合成</strong>：塑膠、尼龍、玻璃、合金、rPET</span>
+            </div>
+          </div>
+
+          <div class="rev-card">
+            <h4>2. 塑膠與亞加力 <span>受熱反應</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">🔥 <strong>熱塑性</strong>：加熱軟化可重塑回收</span>
+              <span class="rev-tag-item">🧱 <strong>熱固性</strong>：固化後結構不可逆、更耐熱</span>
+              <span class="rev-tag-item">💎 <strong>亞加力 PMMA</strong>：透光 &gt;92%、輕巧耐衝擊</span>
+            </div>
+          </div>
+
+          <div class="rev-card">
+            <h4>3. 軟木與硬木 <span>樹種特性</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">🌲 <strong>軟木（針葉）</strong>：松、杉、柏、檜（質輕易加工）</span>
+              <span class="rev-tag-item">🌳 <strong>硬木（闊葉）</strong>：橡、胡桃、柚、櫸（堅硬耐磨）</span>
+              <span class="rev-tag-item">💧 <strong>防潮之選</strong>：柚木高油脂防潮抗蟲</span>
+            </div>
+          </div>
+
+          <div class="rev-card">
+            <h4>4A. 黑色金屬 <span>鋼鐵與含碳量</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">🧲 <strong>純鐵 (&lt;0.02%)</strong>：質軟，作變壓器鐵芯</span>
+              <span class="rev-tag-item">⚙️ <strong>碳鋼 (0.02–2.11%)</strong>：低/中/高碳鋼</span>
+              <span class="rev-tag-item">✨ <strong>不鏽鋼</strong>：含鉻 ≥10.5% 抗腐蝕</span>
+              <span class="rev-tag-item">🏭 <strong>鑄鐵 (&gt;2.11%)</strong>：流動性好，適合鑄造</span>
+            </div>
+          </div>
+
+          <div class="rev-card">
+            <h4>4B. 有色金屬 <span>非鐵金屬四類</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">✈️ <strong>輕金屬</strong>：鋁、鎂、鈦（輕巧高比強度）</span>
+              <span class="rev-tag-item">🔌 <strong>重金屬</strong>：銅（導電佳）、鋅、鉛、錫</span>
+              <span class="rev-tag-item">👑 <strong>貴/稀有</strong>：金、銀；鎢（難熔）、釹（稀土）、鋰</span>
+            </div>
+          </div>
+
+          <div class="rev-card">
+            <h4>4C. 稀土優勢與資源安全 <span>公民行動</span></h4>
+            <div class="rev-tags">
+              <span class="rev-tag-item">🌏 <strong>中國優勢</strong>：70% 開採、90% 提煉、99.9% 重稀土</span>
+              <span class="rev-tag-item">🔋 <strong>高科技</strong>：釹鏑鋱（永磁馬達）；鎵鍺銦（晶片）</span>
+              <span class="rev-tag-item">♻️ <strong>日常實踐</strong>：WEEE·PARK、綠在區區、嚴守保密</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>🏆 終極大挑戰（隨機 10 題，每題 1 分）</span>
+          <span class="pill-tag" id="challengeScoreBadge">滿分 10 分</span>
+        </div>
+
+        <div class="challenge-list" id="challengeQuestionsContainer"></div>
+
+        <div class="feedback-msg" id="challengeWarningMsg"></div>
+
+        <div class="action-row" style="margin-top: 18px;">
+          <button type="button" class="btn-brick green" id="btnSubmitChallenge">提交作業並自動下載 PDF 成績記錄</button>
+          <button type="button" class="btn-brick yellow" id="btnRetryFullCourse" style="display: none;">使用第 2 次機會重新挑戰</button>
+        </div>
+
+        <div class="summary-banner" id="summaryBanner">
+          <h3>🎉 恭喜完成全部積木冒險關卡！</h3>
+          <p id="finalSummaryText" style="font-size: 0.96rem; font-weight: 700;"></p>
+          <div class="sync-status-box" id="googleSheetSyncStatus">正在自動傳送成績至 F1_Class_Record...</div>
+          <div class="sync-status-box" id="pdfAutoStatusBox" style="color: var(--brick-blue);">正在為你生成個人化 PDF 成績記錄...</div>
+          <div class="record-preview" id="recordPreviewBox"></div>
+          <div class="sheet-action-group">
+            <button type="button" class="btn-brick" id="btnDownloadPdfAgain">📄 重新下載 PDF 成績記錄</button>
+            <button type="button" class="btn-brick yellow" id="btnRetrySync" style="display: none;">重新傳送至 Google Sheet</button>
+            <button type="button" class="btn-brick slate" id="exportCsvBtn">下載 CSV 備份</button>
+            <button type="button" class="btn-brick yellow" id="btnRetryInsideBanner" style="display: none;">
+              使用第 2 次機會重新挑戰
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 【課程識別設定】
+    // =========================================================================
+    const COURSE_CODE = "DT_F1_02";
+    const COURSE_NAME = "三種主要材料分類";
+    const TARGET_TAB_NAME = `${COURSE_CODE}_${COURSE_NAME}`;
+
+    // =========================================================================
+    // 【教師專屬密碼與預設接口網址（請在下方雙引號內貼上你的 Google Apps Script /exec 網址）】
+    // =========================================================================
+    const TEACHER_PASSWORD = "##tsuiwpl816";
+    const DEFAULT_APPS_SCRIPT_URL = ""; // <-- 請在此貼上你的 Google Apps Script 網址（https://script.google.com/macros/s/.../exec）
+    const DEFAULT_AUDIO_FILE_URL = "material_audio.MP3";
+    const DEFAULT_MINDMAP_DRIVE_URL = "https://drive.google.com/file/d/1brWx54PrKMV_wr61HUABTjglpExs8pb4/view?usp=sharing";
+    const DEFAULT_PHOTO_DRIVE_URL = "https://drive.google.com/file/d/1rNriNYSwMRjN8W1U6E2YnFXhRV6h9Lmc/view?usp=sharing";
+
+    const STORAGE_KEY_API_URL = "dt_literacy_apps_script_url_v1";
+    const STORAGE_KEY_AUDIO_URL = `dt_audio_drive_url_${COURSE_CODE}_v7`;
+    const STORAGE_KEY_MINDMAP_URL = `dt_mindmap_drive_url_${COURSE_CODE}_v1`;
+    const STORAGE_KEY_PHOTO_URL = `dt_photo_drive_url_${COURSE_CODE}_v1`;
+    const STORAGE_KEY_ATTEMPTS = `dt_attempts_${COURSE_CODE}_v1`;
+
+    const MAX_STAGE_TRIES = 2;
+    const MAX_COURSE_ATTEMPTS = 2;
+    const memStore = {};
+
+    function safeGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return memStore[key] || null;
+      }
+    }
+
+    function safeSet(key, val) {
+      memStore[key] = val;
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function getActiveApiUrl() {
+      return (safeGet(STORAGE_KEY_API_URL) || DEFAULT_APPS_SCRIPT_URL).trim();
+    }
+
+    function getActiveAudioUrl() {
+      return (safeGet(STORAGE_KEY_AUDIO_URL) || DEFAULT_AUDIO_FILE_URL).trim();
+    }
+
+    function getActiveMindMapUrl() {
+      return (safeGet(STORAGE_KEY_MINDMAP_URL) || DEFAULT_MINDMAP_DRIVE_URL).trim();
+    }
+
+    function getActivePhotoUrl() {
+      return (safeGet(STORAGE_KEY_PHOTO_URL) || DEFAULT_PHOTO_DRIVE_URL).trim();
+    }
+
+    const studentInfo = {
+      stuClass: "",
+      stuNo: "",
+      stuName: "",
+      stuGender: ""
+    };
+
+    let isTeacherMode = false;
+    let challengeSubmitted = false;
+    let lookupDebounceTimer = null;
+
+    function getStudentKey() {
+      return `${COURSE_CODE}_${studentInfo.stuClass}_${studentInfo.stuNo}_${studentInfo.stuName}`.toUpperCase();
+    }
+
+    function getAttemptsMap() {
+      try {
+        return JSON.parse(safeGet(STORAGE_KEY_ATTEMPTS) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getUsedAttemptsCount() {
+      if (isTeacherMode) return 0;
+      const map = getAttemptsMap();
+      return map[getStudentKey()] || 0;
+    }
+
+    function incrementUsedAttemptsCount() {
+      if (isTeacherMode) return 1;
+      const map = getAttemptsMap();
+      const key = getStudentKey();
+      map[key] = (map[key] || 0) + 1;
+      safeSet(STORAGE_KEY_ATTEMPTS, JSON.stringify(map));
+      return map[key];
+    }
+
+    // =========================================================================
+    // 前 6 個關卡精簡重點與互動題目（加入 misconception 錯因說明供 PDF 成績單使用）
+    // =========================================================================
+    const stages = [
+      {
+        code: "1",
+        shortTitle: "天然與人造",
+        topicLabel: "天然材料與人造材料分類",
+        diagramTitle: "第 1 關：天然材料 vs 人造材料",
+        controlPrompt: "切換對比：",
+        objective: "分辨直接取自大自然的「天然材料」與經加工合成的「人造材料」。",
+        visualCards: [
+          { icon: "🌿", keyword: "植物類（天然）", desc: "木材、竹、棉花、亞麻、天然橡膠。", isAlert: false },
+          { icon: "🐑", keyword: "動物與礦物（天然）", desc: "羊毛、蠶絲、皮革；石材、黏土、沙石。", isAlert: false },
+          { icon: "🧪", keyword: "合成與無機（人造）", desc: "塑膠（PE/PP/PET）、尼龍、玻璃、陶瓷。", isAlert: true },
+          { icon: "♻️", keyword: "合金・複合・再生", desc: "鋼鐵鋁合金、碳纖維、再生塑膠（rPET）。", isAlert: true }
+        ],
+        question: "【檢測 1】下列哪一組全部屬於直接取自大自然的「天然材料」？",
+        options: [
+          { key: "A", text: "A. 尼龍、不鏽鋼、玻璃、再生塑膠（rPET）" },
+          { key: "B", text: "B. 木材、棉花、羊毛、皮革、黏土及天然石材" },
+          { key: "C", text: "C. 聚乙烯（PE）、碳纖維、混凝土、亞加力膠片" }
+        ],
+        correctKey: "B",
+        explanationPass: "答對了（+2 分）！木材棉花、羊毛皮革及黏土石材都直接來自大自然。",
+        explanationFail: "尼龍、不鏽鋼、玻璃與塑膠均需人類加工或化學合成，屬於人造材料；直接取自植物、動物及礦物的才是天然材料。"
+      },
+      {
+        code: "2",
+        shortTitle: "塑膠與亞加力",
+        topicLabel: "塑膠受熱分類與亞加力（PMMA）",
+        diagramTitle: "第 2 關：熱塑性塑膠 vs 熱固性塑膠與亞加力（PMMA）",
+        controlPrompt: "切換對比：",
+        objective: "分辨熱塑性與熱固性塑膠的受熱特性，認識亞加力膠片的優點。",
+        visualCards: [
+          { icon: "🔥", keyword: "熱塑性塑膠", desc: "加熱軟化可重塑回收，耐熱較弱（如 PE、PMMA）。", isAlert: false },
+          { icon: "🧱", keyword: "熱固性塑膠", desc: "固化後結構不可逆，具備高耐熱與尺寸穩定性。", isAlert: true },
+          { icon: "💎", keyword: "亞加力（PMMA）", desc: "透光率達 92% 以上，重量僅玻璃一半且耐衝擊。", isAlert: false },
+          { icon: "🛠️", keyword: "工場易加工", desc: "屬熱塑性板材，可切割、鑽孔、熱彎折及拋光。", isAlert: true }
+        ],
+        question: "【檢測 2】關於塑膠分類及工廠常用的「亞加力膠片（PMMA）」，哪項描述正確？",
+        options: [
+          { key: "A", text: "A. 亞加力是熱固性塑膠，完全不能熱彎，且比普通玻璃重兩倍。" },
+          { key: "B", text: "B. 熱固性塑膠可反覆加熱重塑；熱塑性塑膠固化後結構不可逆。" },
+          { key: "C", text: "C. 亞加力透光率達 92% 以上，輕巧耐衝擊，可切割、鑽孔及熱彎。" }
+        ],
+        correctKey: "C",
+        explanationPass: "答對了（+2 分）！亞加力（PMMA）高透光、輕巧耐衝擊且可熱彎加工。",
+        explanationFail: "混淆了熱塑性與熱固性塑膠的受熱反應：可加熱軟化並熱彎重塑的是「熱塑性塑膠」（包括亞加力）；交聯固化後結構不可逆的是「熱固性塑膠」。"
+      },
+      {
+        code: "3",
+        shortTitle: "木材分類",
+        topicLabel: "軟木與硬木特性及選材",
+        diagramTitle: "第 3 關：軟木（針葉樹材）vs 硬木（闊葉樹材）",
+        controlPrompt: "切換對比：",
+        objective: "認識軟木與硬木的結構差異、代表樹種及適合用途。",
+        visualCards: [
+          { icon: "🌲", keyword: "軟木（針葉樹材）", desc: "質地輕軟、易加工、價格親民，但較易有凹痕。", isAlert: false },
+          { icon: "🪵", keyword: "軟木代表樹種", desc: "松木、杉木、柏木、檜木（紋理細緻具香氣）。", isAlert: false },
+          { icon: "🌳", keyword: "硬木（闊葉樹材）", desc: "密度高、結構堅硬耐磨損，適合承重家具與地板。", isAlert: true },
+          { icon: "🪑", keyword: "硬木代表樹種", desc: "橡木、胡桃木、櫸木；柚木（高油脂防潮抗蟲）。", isAlert: true }
+        ],
+        question: "【檢測 3】要為高濕度的戶外或浴室製造耐用承重家具，應選用哪種木材？",
+        options: [
+          { key: "A", text: "A. 柚木（硬木）——密度高、天然油脂豐富，防潮抗蟲極佳。" },
+          { key: "B", text: "B. 未經處理的軟木松木——質地極軟且無需任何防潮處理。" },
+          { key: "C", text: "C. 所有針葉樹材都比闊葉樹材堅硬，可隨意選用普通杉木。" }
+        ],
+        correctKey: "A",
+        explanationPass: "答對了（+2 分）！柚木是硬木，含豐富天然油脂，防潮抗蟲又穩固。",
+        explanationFail: "未能正確配對木材的防潮與硬度特性：硬木（闊葉樹材）密度高且耐磨，其中柚木因富含天然油脂，防潮抗蟲表現最為優異。"
+      },
+      {
+        code: "4A",
+        shortTitle: "黑色金屬",
+        topicLabel: "黑色金屬（鋼鐵含碳量與用途）",
+        diagramTitle: "第 4A 關：黑色金屬（鋼鐵材料與含碳量）",
+        controlPrompt: "切換對比：",
+        objective: "掌握純鐵、碳鋼、不鏽鋼與鑄鐵的含碳量及工業用途。",
+        visualCards: [
+          { icon: "🧲", keyword: "純鐵（<0.02%碳）", desc: "表面有黑色氧化皮；質軟延展好，作變壓器鐵芯。", isAlert: false },
+          { icon: "⚙️", keyword: "碳鋼（0.02–2.11%）", desc: "低碳鋼（鋼筋）、中碳鋼（齒輪）、高碳鋼（刀具）。", isAlert: false },
+          { icon: "✨", keyword: "不鏽鋼（合金鋼）", desc: "含鉻量達 10.5% 以上，具備優異抗腐蝕防鏽力。", isAlert: true },
+          { icon: "🏭", keyword: "鑄鐵（>2.11%碳）", desc: "質脆不可鍛造，但熔點低流動好，適合鑄造缸體。", isAlert: true }
+        ],
+        question: "【檢測 4A】工程師要鑄造形狀複雜的「機械底座」或「引擎缸體」，最適合用哪種材料？",
+        options: [
+          { key: "A", text: "A. 純鐵（含碳 <0.02%）——利用質地極軟的特性直接錘打。" },
+          { key: "B", text: "B. 鑄鐵（含碳 >2.11%）——熔點低、流動性好，適合鑄造複雜形狀。" },
+          { key: "C", text: "C. 含鉻量低於 1% 的低碳鋼——完全不會生鏽且可切削金屬。" }
+        ],
+        correctKey: "B",
+        explanationPass: "答對了（+2 分）！鑄鐵含碳量大於 2.11%，流動性好，最適合鑄造複雜底座。",
+        explanationFail: "混淆了含碳量對加工方法的影響：鑄鐵含碳量大於 2.11%，雖質脆不可鍛造，但熔點低、流動性佳，最適合鑄造複雜形狀；不鏽鋼則需含鉻 ≥10.5%。"
+      },
+      {
+        code: "4B",
+        shortTitle: "有色金屬",
+        topicLabel: "有色金屬（非鐵金屬）分類",
+        diagramTitle: "第 4B 關：有色金屬（非鐵金屬）四大分類",
+        controlPrompt: "切換對比：",
+        objective: "區分輕金屬、重金屬、貴金屬與稀有金屬的特性及代表。",
+        visualCards: [
+          { icon: "✈️", keyword: "輕金屬（鋁・鎂・鈦）", desc: "密度小、重量輕、比強度高，適合航太與單車架。", isAlert: false },
+          { icon: "🔌", keyword: "重金屬（銅・鋅・鉛・錫）", desc: "密度大；銅導電性極佳（電線），錫鉛常用於焊接。", isAlert: false },
+          { icon: "👑", keyword: "貴金屬（金・銀）", desc: "化學性質極穩定、抗腐蝕、價格高，作精密接點。", isAlert: true },
+          { icon: "🔬", keyword: "稀有金屬", desc: "難熔（鎢、鉬）、稀土（釹、鈰）、稀有輕（鋰、鈹）。", isAlert: true }
+        ],
+        question: "【檢測 4B】下列關於「有色金屬（非鐵金屬）」的分類與代表配對，哪一項正確？",
+        options: [
+          { key: "A", text: "A. 輕金屬：鋁、鎂、鈦（輕巧高比強度）；重金屬：銅、鋅、鉛、錫。" },
+          { key: "B", text: "B. 貴金屬：鑄鐵、不鏽鋼；輕金屬：金、銀、鉛、鎢。" },
+          { key: "C", text: "C. 有色金屬指表面有顏色的金屬，純鐵和碳鋼都屬於有色金屬。" }
+        ],
+        correctKey: "A",
+        explanationPass: "答對了（+2 分）！鋁鎂鈦是輕金屬，銅鋅鉛錫是重金屬，都不含鐵元素。",
+        explanationFail: "誤解了「有色金屬」的定義：有色金屬是指不含鐵的非鐵金屬（不包括鑄鐵與碳鋼），其中輕金屬為鋁、鎂、鈦，重金屬為銅、鋅、鉛、錫。"
+      },
+      {
+        code: "4C",
+        shortTitle: "稀土與安全",
+        topicLabel: "稀有金屬回收與資源安全",
+        diagramTitle: "第 4C 關：中國稀有金屬優勢與資源安全",
+        controlPrompt: "切換對比：",
+        objective: "認識稀土在電動車與晶片的關鍵作用，踐行環保回收與資源安全。",
+        visualCards: [
+          { icon: "🌏", keyword: "中國稀土主導地位", desc: "佔全球約 70% 開採、90% 提煉及 99.9% 重稀土精煉。", isAlert: false },
+          { icon: "🔋", keyword: "新能源與晶片核心", desc: "釹鏑鋱（電動車永磁馬達）；鎵鍺銦（晶片與光纖）。", isAlert: true },
+          { icon: "♻️", keyword: "正規回收惜物", desc: "「四電一腦」交 WEEE·PARK、電池交「綠在區區」。", isAlert: false },
+          { icon: "🛡️", keyword: "守護資源安全", desc: "舉報非法盜採偷排；從業者嚴守儲量與技術保密。", isAlert: true }
+        ],
+        question: "【檢測 4C】日常生活中，我們可以如何為「稀有金屬回收與資源安全」出一分力？",
+        options: [
+          { key: "A", text: "A. 把舊電腦和充電池直接丟進一般垃圾桶，每年追買新款手機。" },
+          { key: "B", text: "B. 透過 WEEE·PARK 及「綠在區區」回收、以修代換，舉報非法盜採並重視保密。" },
+          { key: "C", text: "C. 在網上隨意公開未經授權的礦產儲量及提煉技術機密。" }
+        ],
+        correctKey: "B",
+        explanationPass: "答對了（+2 分）！前 6 關全部通關，準備進入終極大挑戰！",
+        explanationFail: "未能實踐資源安全與永續循環理念：廢棄電子產品與充電池應交由 WEEE·PARK 及「綠在區區」正規回收，並嚴守資源技術保密規定。"
+      }
+    ];
+
+    // =========================================================================
+    // 終極挑戰題庫（共 16 題，隨機抽 10 題）
+    // =========================================================================
+    const challengeQuestionBank = [
+      {
+        topic: "天然與人造材料",
+        q: "下列哪一組材料全部屬於「動物類」天然材料？",
+        options: [
+          "羊毛、蠶絲、皮革與羽毛",
+          "亞麻、竹、甘蔗渣與椰殼",
+          "尼龍（Nylon）、聚酯纖維與合成橡膠"
+        ],
+        correctText: "羊毛、蠶絲、皮革與羽毛",
+        explain: "羊毛、蠶絲、皮革與羽毛直接取自動物；亞麻和竹屬植物類天然材料，尼龍則屬人造合成高分子。"
+      },
+      {
+        topic: "天然與人造材料",
+        q: "玻璃、陶瓷、水泥與混凝土在人造材料中屬於哪一類？",
+        options: [
+          "無機非金屬材料",
+          "合成高分子材料",
+          "植物類天然材料"
+        ],
+        correctText: "無機非金屬材料",
+        explain: "玻璃、陶瓷、水泥與混凝土由天然礦物加工燒製而成，不屬於有機高分子或植物材料，而是無機非金屬材料。"
+      },
+      {
+        topic: "天然與人造材料",
+        q: "再生塑膠（rPET）及嫘縈（人造絲）在材料分類中屬於哪一類？",
+        options: [
+          "再生與生物基材料（人造材料大類）",
+          "礦物類天然材料",
+          "黑色金屬（鋼鐵材料）"
+        ],
+        correctText: "再生與生物基材料（人造材料大類）",
+        explain: "再生塑膠（rPET）、再生紙及嫘縈均經過工業再造或化學加工，屬於人造材料中的再生與生物基材料。"
+      },
+      {
+        topic: "塑膠與亞加力",
+        q: "為甚麼電器插頭外殼或高溫手柄通常選用「熱固性塑膠」？",
+        options: [
+          "交聯固化後結構不可逆，具備更高耐熱性與尺寸穩定性",
+          "一遇熱就會立刻熔化變形，方便隨時重新塑形",
+          "透光率高達 99%，可代替光學玻璃鏡頭"
+        ],
+        correctText: "交聯固化後結構不可逆，具備更高耐熱性與尺寸穩定性",
+        explain: "熱固性塑膠在成型時發生交聯反應，固化後結構不可逆，受熱不會軟化變形，因此適合高溫電器零件。"
+      },
+      {
+        topic: "塑膠與亞加力",
+        q: "在工場製作燈箱展示牌時，選用「亞加力膠片（PMMA）」代替普通玻璃的原因是甚麼？",
+        options: [
+          "透光率達 92% 以上、重量僅玻璃一半、耐衝擊，且可切割鑽孔熱彎及拋光",
+          "比普通玻璃重三倍，且完全無法切割或熱彎折",
+          "完全不透光，而且遇水就會溶解"
+        ],
+        correctText: "透光率達 92% 以上、重量僅玻璃一半、耐衝擊，且可切割鑽孔熱彎及拋光",
+        explain: "亞加力（PMMA）透光率達 92% 以上、輕巧耐衝擊，且屬於熱塑性板材，易於切割、鑽孔、熱彎及拋光。"
+      },
+      {
+        topic: "木材分類",
+        q: "關於「軟木（針葉樹材）」的特性與代表樹種，哪一項描述正確？",
+        options: [
+          "多來自松柏類針葉樹（松、杉、柏、檜），質地輕軟易加工，但較易出現凹痕",
+          "多來自闊葉樹（橡木、胡桃木），密度極高且完全不會出現凹痕",
+          "所有軟木都沒有木節及油脂，價格比高級紫檀木更貴"
+        ],
+        correctText: "多來自松柏類針葉樹（松、杉、柏、檜），質地輕軟易加工，但較易出現凹痕",
+        explain: "軟木來自松柏類針葉樹，包括松木、杉木、柏木與檜木，質地較輕軟易加工，但表面較易出現凹痕。"
+      },
+      {
+        topic: "木材分類",
+        q: "橡木、胡桃木、柚木及櫸木均屬於哪一類木材？有甚麼共同優勢？",
+        options: [
+          "硬木（闊葉樹材），密度較高、結構堅硬耐磨，適合承重家具",
+          "軟木（針葉樹材），質地鬆軟輕巧，只適合做一次性木筷",
+          "人造合成高分子板材，不含任何天然植物纖維"
+        ],
+        correctText: "硬木（闊葉樹材），密度較高、結構堅硬耐磨，適合承重家具",
+        explain: "橡木、胡桃木、柚木與櫸木皆為硬木（闊葉樹材），密度高、結構堅硬耐磨，適合承重家具與地板。"
+      },
+      {
+        topic: "木材分類",
+        q: "哪一種軟木樹種因「紋理細緻、具特殊香氣且抗腐防蟲表現佳」，常用於高端木作？",
+        options: [
+          "檜木",
+          "未經處理的普通甘蔗渣板",
+          "鑄鐵"
+        ],
+        correctText: "檜木",
+        explain: "檜木屬於軟木（針葉樹材），其紋理細緻、具特殊香氣且具備較佳的抗腐防蟲表現，常用於高端木作。"
+      },
+      {
+        topic: "黑色金屬",
+        q: "為甚麼鋼鐵材料在金屬分類中被稱為「黑色金屬（Ferrous Metals）」？",
+        options: [
+          "因為鐵的表面常覆蓋一層黑色的四氧化三鐵氧化皮，或早期冶煉外觀偏暗",
+          "因為所有鋼鐵材料在任何情況下都只能是純黑色",
+          "因為黑色金屬完全不含鐵元素，只含黃金與白銀"
+        ],
+        correctText: "因為鐵的表面常覆蓋一層黑色的四氧化三鐵氧化皮，或早期冶煉外觀偏暗",
+        explain: "黑色金屬是指以鐵為主要成分的鋼鐵材料，因鐵的表面常覆蓋一層黑色的四氧化三鐵氧化皮而得名。"
+      },
+      {
+        topic: "黑色金屬",
+        q: "碳鋼依含碳量分為低碳鋼、中碳鋼與高碳鋼，哪一組用途配對正確？",
+        options: [
+          "低碳鋼（建築鋼筋、車身）、中碳鋼（齒輪、軸類）、高碳鋼（彈簧、刀具）",
+          "低碳鋼（變壓器鐵芯）、中碳鋼（鑄造缸體）、高碳鋼（電線導電芯）",
+          "含碳量越高金屬越軟，因此高碳鋼主要用來做軟質鋁箔"
+        ],
+        correctText: "低碳鋼（建築鋼筋、車身）、中碳鋼（齒輪、軸類）、高碳鋼（彈簧、刀具）",
+        explain: "隨著含碳量增加，碳鋼硬度提高：低碳鋼用於建築鋼筋與車身；中碳鋼用於齒輪軸類；高碳鋼用於彈簧與刀具。"
+      },
+      {
+        topic: "黑色金屬",
+        q: "不鏽鋼具備優異抗腐蝕能力，主要是加入了哪種合金元素（通常 ≥10.5%）？",
+        options: [
+          "鉻（Chromium）",
+          "鉛（Lead）",
+          "汞（Mercury）"
+        ],
+        correctText: "鉻（Chromium）",
+        explain: "不鏽鋼是在碳鋼中加入鉻（通常含量達 10.5% 以上）及鎳等元素的合金鋼，能在表面形成抗腐蝕保護膜。"
+      },
+      {
+        topic: "有色金屬",
+        q: "下列哪一組金屬全部屬於「有色金屬（非鐵金屬）」？",
+        options: [
+          "鋁、鎂、鈦、銅、鋅、金、銀",
+          "純鐵、低碳鋼、工具鋼、灰口鑄鐵",
+          "不鏽鋼、球墨鑄鐵、中碳鋼、高碳鋼"
+        ],
+        correctText: "鋁、鎂、鈦、銅、鋅、金、銀",
+        explain: "有色金屬是指不含鐵的非鐵金屬，包括輕金屬（鋁鎂鈦）、重金屬（銅鋅）及貴金屬（金銀）；其餘兩組皆為含鐵的黑色金屬。"
+      },
+      {
+        topic: "有色金屬",
+        q: "鎢（Tungsten）和鉬（Molybdenum）在有色金屬中屬於哪一類？具備甚麼特性？",
+        options: [
+          "稀有金屬中的「難熔金屬」，具備極耐高溫與特殊光電性能",
+          "輕金屬，密度極低且熔點比塑膠還要低",
+          "動物類天然材料，可直接從樹皮提煉"
+        ],
+        correctText: "稀有金屬中的「難熔金屬」，具備極耐高溫與特殊光電性能",
+        explain: "鎢與鉬熔點極高，屬於稀有金屬中的難熔金屬；釹、鈰屬稀土金屬；鋰、鈹屬稀有輕金屬。"
+      },
+      {
+        topic: "稀有金屬與資源安全",
+        q: "下列哪一組數據正確反映中國在全球稀土產業的主導優勢？",
+        options: [
+          "開採全球約 70% 稀土，掌握約 90% 提煉產能，重稀土精煉佔比近 99.9%",
+          "中國完全沒有任何稀土礦藏，100% 依賴進口重稀土",
+          "中國只開採約 5% 稀土，且不具備化學分離提煉技術"
+        ],
+        correctText: "開採全球約 70% 稀土，掌握約 90% 提煉產能，重稀土精煉佔比近 99.9%",
+        explain: "中國開採全球約 70% 稀土，掌握約 90% 化學分離提煉產能，重稀土精煉供應佔比更接近 99.9%。"
+      },
+      {
+        topic: "稀有金屬與資源安全",
+        q: "釹、鏑、鋱等稀土元素在新能源與高端製造中主要應用於哪項核心組件？",
+        options: [
+          "高性能永磁體核心原料，直接影響電動車馬達與風力發電機效率",
+          "普通建築混凝土的沙石填充料",
+          "傳統木工家具的天然防蟲木蠟油"
+        ],
+        correctText: "高性能永磁體核心原料，直接影響電動車馬達與風力發電機效率",
+        explain: "釹、鏑、鋱是製造高性能永磁體的核心原料，直接決定電動車驅動馬達與風力發電機的效率。"
+      },
+      {
+        topic: "稀有金屬與資源安全",
+        q: "為維護國家資源安全，相關行業工作者應遵守哪一項職業操守？",
+        options: [
+          "嚴守保密規定，不洩露礦產儲量、提煉技術參數或出口物流機密",
+          "將稀土提煉核心技術參數上傳至公開社交平台分享",
+          "協助未獲許可機構私下偷運稀有金屬樣本出境"
+        ],
+        correctText: "嚴守保密規定，不洩露礦產儲量、提煉技術參數或出口物流機密",
+        explain: "增強資源安全意識要求相關工作者嚴守保密規定，絕不洩露礦產儲量、提煉技術或出口物流機密。"
+      }
+    ];
+
+    // =========================================================================
+    // 狀態管理
+    // =========================================================================
+    let currentStepIdx = 0;
+    let unlockedStepIdx = 0;
+    let homeCompleted = false;
+    let diagramMode = "safe";
+    let animTick = 0;
+
+    const stageScores = [0, 0, 0, 0, 0, 0];
+    const stageAnswers = ["未作答", "未作答", "未作答", "未作答", "未作答", "未作答"];
+    const stageTriesUsed = [0, 0, 0, 0, 0, 0];
+    const stageStatus = ["unattempted", "unattempted", "unattempted", "unattempted", "unattempted", "unattempted"];
+
+    let activeChallengeQuestions = [];
+    let challengeUserSelections = []; // 儲存學生每題實際選擇的文字
+    let challengeUserAnswers = [];
+    let challengeScore = 0;
+    let latestRecordPayload = null;
+
+    // DOM 元素
+    const loginOverlay = document.getElementById("loginOverlay");
+    const inputStuClass = document.getElementById("inputStuClass");
+    const inputStuNo = document.getElementById("inputStuNo");
+    const inputStuName = document.getElementById("inputStuName");
+    const lookupStatusText = document.getElementById("lookupStatusText");
+    const loginError = document.getElementById("loginError");
+    const btnStartCourse = document.getElementById("btnStartCourse");
+    const apiStatusHint = document.getElementById("apiStatusHint");
+    const displayStudentInfo = document.getElementById("displayStudentInfo");
+    const attemptStatusBadge = document.getElementById("attemptStatusBadge");
+    const btnReopenLogin = document.getElementById("btnReopenLogin");
+
+    const teacherOverlay = document.getElementById("teacherOverlay");
+    const teacherPwdInput = document.getElementById("teacherPwdInput");
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const audioDriveUrlInput = document.getElementById("audioDriveUrlInput");
+    const mindMapDriveUrlInput = document.getElementById("mindMapDriveUrlInput");
+    const photoDriveUrlInput = document.getElementById("photoDriveUrlInput");
+    const teacherAlert = document.getElementById("teacherAlert");
+    const btnSaveTeacherSettings = document.getElementById("btnSaveTeacherSettings");
+    const teacherJumpStageSelect = document.getElementById("teacherJumpStageSelect");
+    const btnTeacherEnterStage = document.getElementById("btnTeacherEnterStage");
+    const btnCloseTeacher = document.getElementById("btnCloseTeacher");
+
+    const homeIntroStage = document.getElementById("homeIntroStage");
+    const webviewTipBanner = document.getElementById("webviewTipBanner");
+    const bgAudioPlayer = document.getElementById("bgAudioPlayer");
+    const btnAudioPlayPause = document.getElementById("btnAudioPlayPause");
+    const driveRoundPlayWrap = document.getElementById("driveRoundPlayWrap");
+    const driveRoundIframe = document.getElementById("driveRoundIframe");
+    const drivePlayStatusLabel = document.getElementById("drivePlayStatusLabel");
+    const speedSelectorGroup = document.getElementById("speedSelectorGroup");
+    const bgAudioProgressFill = document.getElementById("bgAudioProgressFill");
+    const bgAudioTimeText = document.getElementById("bgAudioTimeText");
+    const bgAudioStateHint = document.getElementById("bgAudioStateHint");
+    const homeAudioBadge = document.getElementById("homeAudioBadge");
+    const btnEnterStage1 = document.getElementById("btnEnterStage1");
+
+    const DEFAULT_AUDIO_DURATION = 816;
+    const ALLOWED_SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+    let selectedPlaybackRate = 1;
+    let audioTotalDuration = DEFAULT_AUDIO_DURATION;
+    let maxReachedAudioTime = 0;
+    let isDriveMode = false;
+    let isDrivePlaying = false;
+    let driveTimerId = null;
+
+    function extractGoogleDriveFileId(url) {
+      if (!url) return "";
+      const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1 && m1[1]) return m1[1];
+      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2 && m2[1]) return m2[1];
+      return "";
+    }
+
+    function detectInAppWebView() {
+      const ua = navigator.userAgent || "";
+      if (/OneNote|FBAN|FBAV|Line|MicroMessenger|wv\)/i.test(ua)) {
+        if (webviewTipBanner) webviewTipBanner.style.display = "block";
+      }
+    }
+
+    if (speedSelectorGroup) {
+      speedSelectorGroup.querySelectorAll(".speed-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rate = parseFloat(btn.dataset.rate);
+          if (!ALLOWED_SPEEDS.includes(rate)) return;
+          selectedPlaybackRate = rate;
+          if (!isDriveMode) {
+            bgAudioPlayer.playbackRate = rate;
+          }
+          speedSelectorGroup.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          if ((!isDriveMode && !bgAudioPlayer.paused) || (isDriveMode && isDrivePlaying)) {
+            bgAudioStateHint.style.color = "var(--brick-green-dark)";
+            bgAudioStateHint.textContent = `🎧 播放中（${rate}x 倍速・不可跳聽）`;
+          }
+        });
+      });
+    }
+
+    const btnOpenDriveMindMap = document.getElementById("btnOpenDriveMindMap");
+    const mindMapStatusText = document.getElementById("mindMapStatusText");
+
+    const btnOpenDrivePhoto = document.getElementById("btnOpenDrivePhoto");
+    const photoStatusText = document.getElementById("photoStatusText");
+
+    const regularStageGrid = document.getElementById("regularStageGrid");
+    const finalStageContainer = document.getElementById("finalStageContainer");
+
+    const canvas = document.getElementById("lessonCanvas");
+    const ctx = canvas.getContext("2d");
+    const diagramControlsBar = document.getElementById("diagramControlsBar");
+
+    const stepperContainer = document.getElementById("stepperContainer");
+    const progressText = document.getElementById("progressText");
+    const totalScorePill = document.getElementById("totalScorePill");
+
+    const diagramTitle = document.getElementById("diagramTitle");
+    const controlPrompt = document.getElementById("controlPrompt");
+    const modeSafeBtn = document.getElementById("modeSafeBtn");
+    const modeRiskBtn = document.getElementById("modeRiskBtn");
+    const stageObjective = document.getElementById("stageObjective");
+    const stageVisualCards = document.getElementById("stageVisualCards");
+
+    const stageScoreBadge = document.getElementById("stageScoreBadge");
+    const cpBadge = document.getElementById("cpBadge");
+    const cpTriesPill = document.getElementById("cpTriesPill");
+    const cpQuestion = document.getElementById("cpQuestion");
+    const cpOptions = document.getElementById("cpOptions");
+    const feedbackMsg = document.getElementById("feedbackMsg");
+    const submitAnsBtn = document.getElementById("submitAnsBtn");
+    const nextStageBtn = document.getElementById("nextStageBtn");
+    const btnTeacherUnlockNext = document.getElementById("btnTeacherUnlockNext");
+
+    const challengeQuestionsContainer = document.getElementById("challengeQuestionsContainer");
+    const challengeScoreBadge = document.getElementById("challengeScoreBadge");
+    const challengeWarningMsg = document.getElementById("challengeWarningMsg");
+    const btnSubmitChallenge = document.getElementById("btnSubmitChallenge");
+    const btnRetryFullCourse = document.getElementById("btnRetryFullCourse");
+    const btnRetryInsideBanner = document.getElementById("btnRetryInsideBanner");
+
+    const summaryBanner = document.getElementById("summaryBanner");
+    const finalSummaryText = document.getElementById("finalSummaryText");
+    const googleSheetSyncStatus = document.getElementById("googleSheetSyncStatus");
+    const pdfAutoStatusBox = document.getElementById("pdfAutoStatusBox");
+    const recordPreviewBox = document.getElementById("recordPreviewBox");
+    const btnDownloadPdfAgain = document.getElementById("btnDownloadPdfAgain");
+    const btnRetrySync = document.getElementById("btnRetrySync");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+
+    function validateLoginFields() {
+      const sClass = inputStuClass.value.trim();
+      const sNo = inputStuNo.value.trim();
+      const sName = inputStuName.value.trim();
+      btnStartCourse.disabled = !(sClass && sNo && sName);
+    }
+
+    function updateApiStatusIndicator() {
+      const apiUrl = getActiveApiUrl();
+      if (apiUrl) {
+        apiStatusHint.textContent = "名冊連線：已就緒";
+        apiStatusHint.style.color = "var(--brick-green-dark)";
+        inputStuName.readOnly = true;
+        inputStuName.placeholder = "核對後自動顯示";
+      } else {
+        apiStatusHint.textContent = "名冊連線：離線模式（可直接輸入姓名）";
+        apiStatusHint.style.color = "#854d0e";
+        inputStuName.readOnly = false;
+        inputStuName.placeholder = "請輸入你的姓名";
+      }
+      validateLoginFields();
+    }
+
+    function formatAudioTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateAudioProgressUI() {
+      const dur = (!isDriveMode && isFinite(bgAudioPlayer.duration) && bgAudioPlayer.duration > 0)
+        ? bgAudioPlayer.duration
+        : audioTotalDuration;
+      const cur = isDriveMode ? maxReachedAudioTime : (bgAudioPlayer.currentTime || 0);
+      const curPct = Math.min(100, Math.max(0, (cur / dur) * 100));
+      const displayPct = Math.round(curPct);
+
+      bgAudioProgressFill.style.width = `${curPct.toFixed(2)}%`;
+      bgAudioTimeText.textContent = `播放時間：${formatAudioTime(cur)} / ${formatAudioTime(dur)}（${displayPct}%）`;
+
+      if (dur > 0 && maxReachedAudioTime >= dur - 1.5) {
+        unlockStage1AfterAudio();
+      }
+    }
+
+    function unlockStage1AfterAudio() {
+      if (!homeCompleted) {
+        homeCompleted = true;
+        if (unlockedStepIdx < 1) {
+          unlockedStepIdx = 1;
+        }
+        homeAudioBadge.textContent = "✓ 已獲得起點積木";
+        homeAudioBadge.style.background = "var(--brick-green-bg)";
+        homeAudioBadge.style.color = "var(--brick-green-dark)";
+        bgAudioStateHint.textContent = "✓ 聆聽完成！已解鎖第 1 關";
+        bgAudioStateHint.style.color = "var(--brick-green-dark)";
+        btnEnterStage1.disabled = false;
+        btnEnterStage1.classList.add("green");
+        btnEnterStage1.textContent = "出發！進入第 1 關 →";
+        renderStepper();
+      }
+    }
+
+    function stopDriveTimer() {
+      if (driveTimerId) {
+        clearInterval(driveTimerId);
+        driveTimerId = null;
+      }
+    }
+
+    function startDriveTimer() {
+      stopDriveTimer();
+      driveTimerId = setInterval(() => {
+        if (!isDrivePlaying || currentStepIdx !== 0) return;
+        maxReachedAudioTime = Math.min(audioTotalDuration, maxReachedAudioTime + 0.25 * selectedPlaybackRate);
+        updateAudioProgressUI();
+        if (maxReachedAudioTime >= audioTotalDuration) {
+          isDrivePlaying = false;
+          stopDriveTimer();
+          drivePlayStatusLabel.textContent = "✓ 播放完成";
+          drivePlayStatusLabel.style.color = "var(--brick-green-dark)";
+        }
+      }, 250);
+    }
+
+    window.addEventListener("blur", () => {
+      if (isDriveMode && currentStepIdx === 0 && document.activeElement === driveRoundIframe) {
+        if (!isDrivePlaying) {
+          isDrivePlaying = true;
+          drivePlayStatusLabel.textContent = "播放中（點擊暫停）";
+          drivePlayStatusLabel.style.color = "var(--brick-green-dark)";
+          bgAudioStateHint.style.color = "var(--brick-green-dark)";
+          bgAudioStateHint.textContent = `🎧 播放中（${selectedPlaybackRate}x 倍速・不可跳聽）`;
+          startDriveTimer();
+        } else {
+          isDrivePlaying = false;
+          stopDriveTimer();
+          drivePlayStatusLabel.textContent = "已暫停（點擊繼續）";
+          drivePlayStatusLabel.style.color = "#854d0e";
+          bgAudioStateHint.style.color = "var(--text-muted)";
+          bgAudioStateHint.textContent = "已暫停（點擊圓鈕繼續收聽）";
+        }
+        setTimeout(() => {
+          try { window.focus(); } catch (e) {}
+        }, 650);
+      }
+    });
+
+    btnAudioPlayPause.addEventListener("click", () => {
+      if (bgAudioPlayer.paused) {
+        if (isFinite(bgAudioPlayer.duration) && bgAudioPlayer.currentTime >= bgAudioPlayer.duration - 0.5) {
+          bgAudioPlayer.currentTime = 0;
+          maxReachedAudioTime = 0;
+        }
+        btnAudioPlayPause.textContent = "⏳ 載入中...";
+        bgAudioPlayer.playbackRate = selectedPlaybackRate;
+        const playPromise = bgAudioPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            bgAudioPlayer.playbackRate = selectedPlaybackRate;
+            btnAudioPlayPause.textContent = "⏸ 暫停播放";
+            btnAudioPlayPause.classList.add("yellow");
+            bgAudioStateHint.style.color = "var(--brick-green-dark)";
+            bgAudioStateHint.textContent = `🎧 播放中（${selectedPlaybackRate}x 倍速・不可跳聽）`;
+          }).catch(() => {
+            btnAudioPlayPause.textContent = "▶ 播放語音";
+            btnAudioPlayPause.classList.remove("yellow");
+            bgAudioStateHint.style.color = "var(--brick-red)";
+            bgAudioStateHint.textContent = "⚠ 找不到 material_audio.MP3，請確認已上傳至 GitHub 同一資料夾";
+          });
+        }
+      } else {
+        bgAudioPlayer.pause();
+        btnAudioPlayPause.textContent = "▶ 繼續播放";
+        btnAudioPlayPause.classList.remove("yellow");
+        bgAudioStateHint.style.color = "var(--text-muted)";
+        bgAudioStateHint.textContent = "已暫停（點擊按鈕繼續收聽）";
+      }
+    });
+
+    bgAudioPlayer.addEventListener("loadedmetadata", () => {
+      if (isFinite(bgAudioPlayer.duration) && bgAudioPlayer.duration > 1) {
+        audioTotalDuration = bgAudioPlayer.duration;
+        updateAudioProgressUI();
+      }
+    });
+
+    bgAudioPlayer.addEventListener("timeupdate", () => {
+      if (isDriveMode) return;
+      const cur = bgAudioPlayer.currentTime;
+      if (!isTeacherMode && Math.abs(cur - maxReachedAudioTime) > 1.8 && cur > maxReachedAudioTime) {
+        bgAudioPlayer.currentTime = maxReachedAudioTime;
+        return;
+      }
+      if (cur > maxReachedAudioTime) {
+        maxReachedAudioTime = cur;
+      }
+      updateAudioProgressUI();
+    });
+
+    bgAudioPlayer.addEventListener("seeking", () => {
+      if (!isDriveMode && !isTeacherMode && Math.abs(bgAudioPlayer.currentTime - maxReachedAudioTime) > 0.6) {
+        bgAudioPlayer.currentTime = maxReachedAudioTime;
+        bgAudioStateHint.style.color = "#854d0e";
+        bgAudioStateHint.textContent = "🔒 不可跳聽，請依序完整收聽";
+      }
+    });
+
+    bgAudioPlayer.addEventListener("ratechange", () => {
+      const r = bgAudioPlayer.playbackRate;
+      if (!ALLOWED_SPEEDS.includes(r)) {
+        bgAudioPlayer.playbackRate = selectedPlaybackRate;
+      }
+    });
+
+    bgAudioPlayer.addEventListener("ended", () => {
+      const dur = (isFinite(bgAudioPlayer.duration) && bgAudioPlayer.duration > 0)
+        ? bgAudioPlayer.duration
+        : audioTotalDuration;
+      maxReachedAudioTime = dur;
+      updateAudioProgressUI();
+      btnAudioPlayPause.textContent = "↻ 重新播放";
+      btnAudioPlayPause.classList.remove("yellow");
+      bgAudioStateHint.style.color = "var(--brick-green-dark)";
+      bgAudioStateHint.textContent = "✓ 播畢！已解鎖第 1 關";
+    });
+
+    bgAudioPlayer.addEventListener("error", () => {
+      const curSrc = bgAudioPlayer.getAttribute("src") || "";
+      if (curSrc === "material_audio.MP3" && !bgAudioPlayer.dataset.triedLower) {
+        bgAudioPlayer.dataset.triedLower = "1";
+        bgAudioPlayer.src = "material_audio.mp3";
+        bgAudioPlayer.load();
+      } else {
+        btnAudioPlayPause.textContent = "▶ 播放語音";
+        btnAudioPlayPause.classList.remove("yellow");
+        bgAudioStateHint.style.color = "var(--brick-red)";
+        bgAudioStateHint.textContent = "⚠ 找不到 material_audio.MP3，請確認已上傳至 GitHub 同一資料夾";
+      }
+    });
+
+    function refreshDriveResourceLinks() {
+      const audioSrc = getActiveAudioUrl();
+      const driveId = extractGoogleDriveFileId(audioSrc);
+
+      if (driveId) {
+        isDriveMode = true;
+        btnAudioPlayPause.style.display = "none";
+        driveRoundPlayWrap.style.display = "block";
+        drivePlayStatusLabel.style.display = "inline";
+        const previewUrl = `https://drive.google.com/file/d/${driveId}/preview`;
+        if (driveRoundIframe.dataset.loadedSrc !== previewUrl) {
+          driveRoundIframe.dataset.loadedSrc = previewUrl;
+          driveRoundIframe.src = previewUrl;
+        }
+      } else if (audioSrc) {
+        isDriveMode = false;
+        btnAudioPlayPause.style.display = "inline-flex";
+        driveRoundPlayWrap.style.display = "none";
+        drivePlayStatusLabel.style.display = "none";
+        const encodedSrc = encodeURI(decodeURI(audioSrc));
+        if (bgAudioPlayer.dataset.loadedSrc !== encodedSrc) {
+          bgAudioPlayer.dataset.loadedSrc = encodedSrc;
+          bgAudioPlayer.src = encodedSrc;
+          bgAudioPlayer.load();
+        }
+        btnAudioPlayPause.disabled = false;
+      } else {
+        btnAudioPlayPause.style.display = "inline-flex";
+        btnAudioPlayPause.disabled = true;
+        driveRoundPlayWrap.style.display = "none";
+        drivePlayStatusLabel.style.display = "none";
+      }
+
+      const mindMapUrl = getActiveMindMapUrl();
+      if (mindMapUrl) {
+        btnOpenDriveMindMap.href = mindMapUrl;
+        btnOpenDriveMindMap.classList.remove("disabled-link");
+        mindMapStatusText.style.color = "var(--brick-green-dark)";
+        mindMapStatusText.textContent = "✓ Mind Map 連結已就緒";
+      } else {
+        btnOpenDriveMindMap.href = "#";
+        btnOpenDriveMindMap.classList.add("disabled-link");
+        mindMapStatusText.style.color = "#854d0e";
+        mindMapStatusText.textContent = "尚未設定 Mind Map 連結";
+      }
+
+      const photoUrl = getActivePhotoUrl();
+      if (photoUrl) {
+        btnOpenDrivePhoto.href = photoUrl;
+        btnOpenDrivePhoto.classList.remove("disabled-link");
+        photoStatusText.style.color = "var(--brick-green-dark)";
+        photoStatusText.textContent = "✓ 圖解指南連結已就緒";
+      } else {
+        btnOpenDrivePhoto.href = "#";
+        btnOpenDrivePhoto.classList.add("disabled-link");
+        photoStatusText.style.color = "#854d0e";
+        photoStatusText.textContent = "尚未設定圖解指南連結";
+      }
+    }
+
+    // 隱藏快捷鍵 Shift + Ctrl + L
+    window.addEventListener("keydown", (e) => {
+      const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+      const isShift = e.shiftKey;
+      const isKeyL = e.code === "KeyL" || (e.key && e.key.toLowerCase() === "l");
+
+      if (isCtrlOrMeta && isShift && isKeyL) {
+        e.preventDefault();
+        e.stopPropagation();
+        openTeacherModal();
+      }
+    }, true);
+
+    function openTeacherModal() {
+      apiUrlInput.value = getActiveApiUrl();
+      audioDriveUrlInput.value = getActiveAudioUrl();
+      mindMapDriveUrlInput.value = getActiveMindMapUrl();
+      photoDriveUrlInput.value = getActivePhotoUrl();
+      teacherPwdInput.value = "";
+      teacherAlert.style.display = "none";
+      teacherJumpStageSelect.value = String(currentStepIdx);
+      teacherOverlay.style.display = "flex";
+      setTimeout(() => teacherPwdInput.focus(), 50);
+    }
+
+    btnCloseTeacher.addEventListener("click", () => {
+      teacherOverlay.style.display = "none";
+    });
+
+    function verifyTeacherPassword() {
+      const pwd = teacherPwdInput.value.trim();
+      if (pwd !== TEACHER_PASSWORD) {
+        teacherAlert.className = "alert-msg";
+        teacherAlert.style.display = "block";
+        teacherAlert.textContent = "密碼錯誤，無法執行操作！";
+        return false;
+      }
+      return true;
+    }
+
+    function saveTeacherLinksFromInputs() {
+      const newApiUrl = apiUrlInput.value.trim();
+      if (newApiUrl && !newApiUrl.startsWith("https://script.google.com/macros/")) {
+        teacherAlert.className = "alert-msg";
+        teacherAlert.style.display = "block";
+        teacherAlert.textContent = "請輸入有效的 Google Apps Script 網址（https://script.google.com/macros/ 開頭）！";
+        return false;
+      }
+
+      safeSet(STORAGE_KEY_API_URL, newApiUrl);
+      safeSet(STORAGE_KEY_AUDIO_URL, audioDriveUrlInput.value.trim());
+      safeSet(STORAGE_KEY_MINDMAP_URL, mindMapDriveUrlInput.value.trim());
+      safeSet(STORAGE_KEY_PHOTO_URL, photoDriveUrlInput.value.trim());
+
+      updateApiStatusIndicator();
+      refreshDriveResourceLinks();
+      return true;
+    }
+
+    btnSaveTeacherSettings.addEventListener("click", () => {
+      if (!verifyTeacherPassword()) return;
+      if (!saveTeacherLinksFromInputs()) return;
+
+      teacherAlert.className = "alert-msg ok";
+      teacherAlert.style.display = "block";
+      teacherAlert.textContent = "✓ 設定已成功儲存！";
+
+      if (inputStuClass.value.trim() && inputStuNo.value.trim()) {
+        lookupStudentFromRoster();
+      }
+    });
+
+    btnTeacherEnterStage.addEventListener("click", () => {
+      if (!verifyTeacherPassword()) return;
+      if (!saveTeacherLinksFromInputs()) return;
+
+      isTeacherMode = true;
+      homeCompleted = true;
+      unlockedStepIdx = 7;
+
+      if (!studentInfo.stuName) {
+        studentInfo.stuClass = "TEACHER";
+        studentInfo.stuNo = "00";
+        studentInfo.stuName = "教師課堂示範";
+        displayStudentInfo.textContent = "教師示範模式";
+        attemptStatusBadge.textContent = "全關卡已解鎖";
+      }
+
+      const targetIdx = parseInt(teacherJumpStageSelect.value, 10) || 0;
+      teacherOverlay.style.display = "none";
+      loginOverlay.style.display = "none";
+      loadStep(targetIdx);
+    });
+
+    async function lookupStudentFromRoster() {
+      const sClass = inputStuClass.value.trim();
+      const sNo = inputStuNo.value.trim();
+      const apiUrl = getActiveApiUrl();
+
+      loginError.style.display = "none";
+
+      if (!apiUrl) {
+        inputStuName.readOnly = false;
+        if (sClass && sNo) {
+          lookupStatusText.style.color = "#854d0e";
+          lookupStatusText.textContent = "離線模式：請直接輸入姓名即可開始。";
+        } else {
+          lookupStatusText.textContent = "";
+        }
+        validateLoginFields();
+        return;
+      }
+
+      inputStuName.readOnly = true;
+      inputStuName.value = "";
+      btnStartCourse.disabled = true;
+
+      if (!sClass || !sNo) {
+        lookupStatusText.textContent = "";
+        return;
+      }
+
+      lookupStatusText.style.color = "var(--brick-blue)";
+      lookupStatusText.textContent = "正在核對學校名冊...";
+
+      try {
+        const queryUrl = `${apiUrl}?action=lookup&stuClass=${encodeURIComponent(sClass)}&stuNo=${encodeURIComponent(sNo)}`;
+        const resp = await fetch(queryUrl);
+        const result = await resp.json();
+
+        if (result.success && result.stuName) {
+          inputStuName.value = result.stuName;
+          studentInfo.stuGender = result.stuGender || "";
+          lookupStatusText.style.color = "var(--brick-green-dark)";
+          lookupStatusText.textContent = `✓ 歡迎冒險者：${result.stuName}！`;
+          btnStartCourse.disabled = false;
+        } else {
+          lookupStatusText.style.color = "var(--brick-red)";
+          lookupStatusText.textContent = `✗ ${result.message || "找不到該班別及班號資料"}`;
+        }
+      } catch (err) {
+        inputStuName.readOnly = false;
+        lookupStatusText.style.color = "#854d0e";
+        lookupStatusText.textContent = "⚠ 無法連線至名冊，請直接輸入姓名。";
+        validateLoginFields();
+      }
+    }
+
+    function triggerLookupDebounced() {
+      validateLoginFields();
+      clearTimeout(lookupDebounceTimer);
+      lookupDebounceTimer = setTimeout(lookupStudentFromRoster, 400);
+    }
+
+    inputStuClass.addEventListener("input", triggerLookupDebounced);
+    inputStuNo.addEventListener("input", triggerLookupDebounced);
+    inputStuName.addEventListener("input", validateLoginFields);
+
+    btnStartCourse.addEventListener("click", () => {
+      const sClass = inputStuClass.value.trim().toUpperCase();
+      const sNo = inputStuNo.value.trim();
+      const sName = inputStuName.value.trim();
+
+      if (!sClass || !sNo || !sName) {
+        loginError.style.display = "block";
+        loginError.textContent = "請填妥班別、班號及姓名！";
+        return;
+      }
+
+      isTeacherMode = false;
+      studentInfo.stuClass = sClass;
+      studentInfo.stuNo = sNo;
+      studentInfo.stuName = sName;
+
+      const used = getUsedAttemptsCount();
+      if (used >= MAX_COURSE_ATTEMPTS) {
+        loginError.style.display = "block";
+        loginError.textContent = `${sClass} (${sNo}) ${sName} 已完成全部 ${MAX_COURSE_ATTEMPTS} 次挑戰機會。`;
+        return;
+      }
+
+      loginError.style.display = "none";
+      displayStudentInfo.textContent = `${sClass} (${sNo}) ${sName}`;
+      loginOverlay.style.display = "none";
+
+      resetCourseStateForNewAttempt();
+    });
+
+    btnReopenLogin.addEventListener("click", () => {
+      loginError.style.display = "none";
+      loginOverlay.style.display = "flex";
+    });
+
+    btnEnterStage1.addEventListener("click", () => {
+      if (!homeCompleted && !isTeacherMode) return;
+      homeCompleted = true;
+      isDrivePlaying = false;
+      stopDriveTimer();
+      if (unlockedStepIdx < 1) {
+        unlockedStepIdx = 1;
+      }
+      try { bgAudioPlayer.pause(); } catch (e) {}
+      if (isDriveMode && driveRoundIframe.dataset.loadedSrc) {
+        driveRoundIframe.src = driveRoundIframe.dataset.loadedSrc;
+        drivePlayStatusLabel.textContent = "點擊圓鈕播放";
+        drivePlayStatusLabel.style.color = "var(--brick-blue)";
+      }
+      btnAudioPlayPause.textContent = "▶ 繼續播放";
+      btnAudioPlayPause.classList.remove("yellow");
+      loadStep(1);
+    });
+
+    async function sendScoresToGoogleSheet(payload) {
+      if (isTeacherMode) {
+        googleSheetSyncStatus.style.color = "#854d0e";
+        googleSheetSyncStatus.textContent = "教師示範模式：成績不會寫入正式學生紀錄表。";
+        return;
+      }
+
+      const apiUrl = getActiveApiUrl();
+      if (!apiUrl) {
+        googleSheetSyncStatus.style.color = "var(--brick-red)";
+        googleSheetSyncStatus.textContent = "✗ 尚未設定接口網址，成績未能自動寫入 Google Sheet，請保留下方 PDF 成績記錄。";
+        btnRetrySync.style.display = "inline-flex";
+        return;
+      }
+
+      googleSheetSyncStatus.style.color = "var(--brick-blue)";
+      googleSheetSyncStatus.textContent = `正在自動寫入「F1_Class_Record」的「${TARGET_TAB_NAME}」工作表...`;
+      btnRetrySync.style.display = "none";
+
+      try {
+        await fetch(apiUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        googleSheetSyncStatus.style.color = "var(--brick-green-dark)";
+        googleSheetSyncStatus.textContent = `✓ 成績已自動寫入「F1_Class_Record」試算表內的「${TARGET_TAB_NAME}」工作表！`;
+      } catch (err) {
+        googleSheetSyncStatus.style.color = "var(--brick-red)";
+        googleSheetSyncStatus.textContent = "✗ 傳送失敗，請點擊「重新傳送」或保留下方 PDF 成績記錄。";
+        btnRetrySync.style.display = "inline-flex";
+      }
+    }
+
+    btnRetrySync.addEventListener("click", () => {
+      if (latestRecordPayload) {
+        sendScoresToGoogleSheet(latestRecordPayload);
+      }
+    });
+
+    // =========================================================================
+    // 【自動生成個人化 1 頁 A4 積木冒險風 PDF 成績記錄（加大字體便於列印溫習、全數 16 題完整呈現）】
+    // =========================================================================
+    function buildStudentFeedbackAndAdvice(grandTotal) {
+      const weakTopics = [];
+      stages.forEach((st, idx) => {
+        if (stageScores[idx] === 0) {
+          weakTopics.push(st.shortTitle);
+        }
+      });
+      activeChallengeQuestions.forEach((item, idx) => {
+        const chosen = challengeUserSelections[idx] || "";
+        if (chosen !== item.correctText && !weakTopics.includes(item.topic)) {
+          weakTopics.push(item.topic);
+        }
+      });
+
+      let positiveComment = "";
+      if (grandTotal >= 19) {
+        positiveComment = `${studentInfo.stuName}同學表現非常出色！全面掌握材料分類與工程選材原則，積木闖關表現卓越，值得嘉許！`;
+      } else if (grandTotal >= 14) {
+        positiveComment = `${studentInfo.stuName}同學表現良好！已掌握大部分材料分類核心重點，再釐清少數易混淆概念定能更進一步！`;
+      } else {
+        positiveComment = `讚賞${studentInfo.stuName}同學認真完成語音導學及全部 16 題冒險挑戰！透過下方逐題對比與解析，定能快速進步。`;
+      }
+
+      let improvementAdvice = "";
+      if (weakTopics.length === 0) {
+        improvementAdvice = "全卷滿分過關！建議日常多觀察家電、單車與廚具的合金應用，並持續實踐「四電一腦」及舊電池正規回收。";
+      } else {
+        const topicListStr = weakTopics.slice(0, 3).join("、");
+        improvementAdvice = `建議重點重溫「${topicListStr}」及第 5 階段 Mind Map，緊記關鍵指標（熱塑性可熱彎、柚木防潮、不鏽鋼含鉻≥10.5%、鑄鐵宜鑄造）。`;
+      }
+
+      return { positiveComment, improvementAdvice };
+    }
+
+    function shortCondenseText(str, maxLen) {
+      if (!str) return "";
+      const clean = String(str).replace(/\s+/g, " ").trim();
+      return clean.length > maxLen ? clean.slice(0, maxLen) + "…" : clean;
+    }
+
+    function buildPdfReportHtmlElement(downloadTimeStr) {
+      const baseScore = stageScores.reduce((a, b) => a + b, 0);
+      const grandTotal = baseScore + challengeScore;
+      const usedNow = Math.max(1, getUsedAttemptsCount());
+      const { positiveComment, improvementAdvice } = buildStudentFeedbackAndAdvice(grandTotal);
+
+      // Part 1: 前 6 關積木闖關測驗（6 格雙欄積木卡片，加大字體）
+      const stageCardsHtml = stages.map((st, idx) => {
+        const chosenKey = stageAnswers[idx];
+        const chosenOpt = st.options.find(o => o.key === chosenKey);
+        const correctOpt = st.options.find(o => o.key === st.correctKey);
+        const isCorrect = stageScores[idx] > 0;
+        const qShort = shortCondenseText(st.question.replace(/^【檢測\s*\w+】/, ""), 34);
+        const stuShort = shortCondenseText(chosenOpt ? chosenOpt.text : chosenKey, 27);
+        const corShort = shortCondenseText(correctOpt ? correctOpt.text : st.correctKey, 27);
+        const reasonShort = shortCondenseText(st.explanationFail, 36);
+
+        return `
+          <div style="border: 1.5px solid ${isCorrect ? "#10b981" : "#ef4444"}; background: ${isCorrect ? "#ecfdf5" : "#fef2f2"}; border-radius: 8px; padding: 5.5px 8px; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <span style="font-weight: 900; color: #0f172a; font-size: 9.8px;">🧱 第 ${st.code} 關｜${st.shortTitle}</span>
+              <span style="font-weight: 900; font-size: 9px; padding: 1px 6px; border-radius: 4px; background: ${isCorrect ? "#059669" : "#dc2626"}; color: #ffffff;">${isCorrect ? "✓ 正確 +2分" : "✗ 錯誤 0分"}</span>
+            </div>
+            <div style="font-size: 9.2px; color: #334155; margin-bottom: 2px;"><strong>問：</strong>${qShort}</div>
+            <div style="font-size: 9.2px; color: ${isCorrect ? "#065f46" : "#991b1b"}; font-weight: 700;"><strong>答：</strong>${stuShort}</div>
+            ${isCorrect ? "" : `<div style="font-size: 8.8px; color: #1d4ed8; margin-top: 2px;"><strong>正解：</strong>${corShort}（${reasonShort}）</div>`}
+          </div>
+        `;
+      }).join("");
+
+      // Part 2: 終極大挑戰 Q1 至 Q10（10 格雙欄積木卡片，加大字體便於列印溫習）
+      const challengeCardsHtml = activeChallengeQuestions.map((item, idx) => {
+        const chosenText = challengeUserSelections[idx] || "未作答";
+        const isCorrect = chosenText === item.correctText;
+        const qShort = shortCondenseText(item.q, 34);
+        const stuShort = shortCondenseText(chosenText, 27);
+        const corShort = shortCondenseText(item.correctText, 27);
+        const reasonShort = shortCondenseText(item.explain, 36);
+
+        return `
+          <div style="border: 1.5px solid ${isCorrect ? "#10b981" : "#ef4444"}; background: ${isCorrect ? "#ffffff" : "#fef2f2"}; border-radius: 8px; padding: 5.5px 8px; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+              <span style="font-weight: 900; color: #0f172a; font-size: 9.8px;"><span style="background: #facc15; padding: 0 5px; border-radius: 3px; margin-right: 4px;">Q${item.qNum}</span>${item.topic}</span>
+              <span style="font-weight: 900; font-size: 9px; padding: 1px 6px; border-radius: 4px; background: ${isCorrect ? "#059669" : "#dc2626"}; color: #ffffff;">${isCorrect ? "✓ 正確 +1分" : "✗ 錯誤 0分"}</span>
+            </div>
+            <div style="font-size: 9.2px; color: #334155; margin-bottom: 2px;"><strong>問：</strong>${qShort}</div>
+            <div style="font-size: 9.2px; color: ${isCorrect ? "#065f46" : "#991b1b"}; font-weight: 700;"><strong>答：</strong>${stuShort}</div>
+            ${isCorrect ? "" : `<div style="font-size: 8.8px; color: #1d4ed8; margin-top: 2px;"><strong>正解：</strong>${corShort}（${reasonShort}）</div>`}
+          </div>
+        `;
+      }).join("");
+
+      const wrapper = document.createElement("div");
+      wrapper.style.boxSizing = "border-box";
+      wrapper.style.width = "716px";
+      wrapper.style.maxWidth = "716px";
+      wrapper.style.padding = "12px 15px";
+      wrapper.style.background = "#ffffff";
+      wrapper.style.color = "#0f172a";
+      wrapper.style.fontFamily = '"PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      wrapper.style.fontSize = "9.8px";
+      wrapper.style.lineHeight = "1.36";
+
+      wrapper.innerHTML = `
+        <!-- 積木頂部顆粒裝飾 + 標題橫幅 -->
+        <div style="display: flex; gap: 6px; margin-bottom: 4px;">
+          <span style="width: 15px; height: 5px; border-radius: 3px 3px 0 0; background: #ef4444;"></span>
+          <span style="width: 15px; height: 5px; border-radius: 3px 3px 0 0; background: #facc15;"></span>
+          <span style="width: 15px; height: 5px; border-radius: 3px 3px 0 0; background: #1d4ed8;"></span>
+          <span style="width: 15px; height: 5px; border-radius: 3px 3px 0 0; background: #10b981;"></span>
+        </div>
+
+        <div style="border: 2px solid #0f172a; box-shadow: 0 3px 0 #1d4ed8; border-radius: 10px; padding: 8px 13px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; background: #ffffff;">
+          <div>
+            <div style="display: inline-block; background: #ef4444; color: #ffffff; font-size: 8.8px; font-weight: 800; padding: 1px 8px; border-radius: 5px; margin-bottom: 2px;">🧱 中一設計與科技｜積木冒險成績單</div>
+            <div style="font-size: 16px; font-weight: 900; color: #0f172a;">習作名稱：${COURSE_CODE}｜${COURSE_NAME}</div>
+          </div>
+          <div style="background: #facc15; border: 2px solid #0f172a; border-radius: 9px; padding: 5px 13px; text-align: right; white-space: nowrap;">
+            <div style="font-size: 9px; color: #0f172a; font-weight: 800;">⭐ 總分 / 學生得分</div>
+            <div style="font-size: 16.5px; font-weight: 900; color: #1d4ed8; line-height: 1.15;">${grandTotal} <span style="font-size: 11.5px; color: #0f172a;">/ 22 分</span></div>
+          </div>
+        </div>
+
+        <!-- 學生資料積木資訊列 -->
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px; background: #f8fafc; border: 1.5px solid #0f172a; font-size: 9.8px;">
+          <tr>
+            <td style="padding: 5px 8px; border: 1px solid #cbd5e1; width: 18%;"><strong>班別：</strong>${studentInfo.stuClass}</td>
+            <td style="padding: 5px 8px; border: 1px solid #cbd5e1; width: 18%;"><strong>班號：</strong>${studentInfo.stuNo}</td>
+            <td style="padding: 5px 8px; border: 1px solid #cbd5e1; width: 34%;"><strong>學生姓名：</strong>${studentInfo.stuName}</td>
+            <td style="padding: 5px 8px; border: 1px solid #cbd5e1; width: 30%;"><strong>作答次數：</strong>第 ${usedNow} 次</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding: 5px 8px; border: 1px solid #cbd5e1;"><strong>下載成績時間：</strong>${downloadTimeStr}</td>
+            <td colspan="2" style="padding: 5px 8px; border: 1px solid #cbd5e1;"><strong>分項得分：</strong>6 關測驗 ${baseScore}/12 分 ｜ 終極 10 題 ${challengeScore}/10 分</td>
+          </tr>
+        </table>
+
+        <!-- 正面評語與改善建議雙積木框 -->
+        <div style="display: flex; gap: 9px; margin-bottom: 8px;">
+          <div style="flex: 1; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 8px; padding: 6px 9px;">
+            <div style="font-weight: 900; color: #065f46; font-size: 10.4px; margin-bottom: 2px;">🌟 正面評語與鼓勵</div>
+            <div style="color: #064e3b; font-size: 9.5px; line-height: 1.4;">${positiveComment}</div>
+          </div>
+          <div style="flex: 1; background: #fefce8; border: 1.5px solid #eab308; border-radius: 8px; padding: 6px 9px;">
+            <div style="font-weight: 900; color: #854d0e; font-size: 10.4px; margin-bottom: 2px;">💡 改善建議與温習方向</div>
+            <div style="color: #713f12; font-size: 9.5px; line-height: 1.4;">${improvementAdvice}</div>
+          </div>
+        </div>
+
+        <!-- 第一部分：前 6 關積木闖關測驗（雙欄網格，共 6 題） -->
+        <div style="font-weight: 900; font-size: 10.5px; color: #1d4ed8; margin-bottom: 5px; display: flex; justify-content: space-between;">
+          <span>一、積木闖關測驗表現（第 1 至 4C 關，每題 2 分）</span>
+          <span>得分：${baseScore} / 12 分</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;">
+          ${stageCardsHtml}
+        </div>
+
+        <!-- 第二部分：終極大挑戰（雙欄網格，完整顯示 Q1 至 Q10 全部 10 題） -->
+        <div style="font-weight: 900; font-size: 10.5px; color: #059669; margin-bottom: 5px; display: flex; justify-content: space-between;">
+          <span>二、終極大挑戰表現（Q1 至 Q10 全部 10 題，每題 1 分）</span>
+          <span>得分：${challengeScore} / 10 分</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+          ${challengeCardsHtml}
+        </div>
+      `;
+      return wrapper;
+    }
+
+    async function generateAndDownloadPdfReport() {
+      const now = new Date();
+      const downloadTimeStr = now.toLocaleString("zh-HK", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+      const safeFileTime = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+      const pdfFileName = `${COURSE_CODE}_${studentInfo.stuClass}_${studentInfo.stuNo}_${studentInfo.stuName}_成績記錄_${safeFileTime}.pdf`;
+
+      pdfAutoStatusBox.style.color = "var(--brick-blue)";
+      pdfAutoStatusBox.textContent = "⏳ 正在自動生成 1 頁 A4 積木風格 PDF 成績記錄，請稍候...";
+
+      const reportEl = buildPdfReportHtmlElement(downloadTimeStr);
+
+      if (typeof window.html2pdf === "function") {
+        const offscreenHost = document.createElement("div");
+        offscreenHost.style.position = "fixed";
+        offscreenHost.style.left = "0px";
+        offscreenHost.style.top = "0px";
+        offscreenHost.style.width = "716px";
+        offscreenHost.style.background = "#ffffff";
+        offscreenHost.style.zIndex = "-9999";
+        offscreenHost.style.pointerEvents = "none";
+        offscreenHost.appendChild(reportEl);
+        document.body.appendChild(offscreenHost);
+
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 180));
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+          const worker = window.html2pdf().set({
+            margin: 4,
+            filename: pdfFileName,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              backgroundColor: "#ffffff",
+              x: 0,
+              y: 0,
+              scrollX: 0,
+              scrollY: 0,
+              width: 716,
+              windowWidth: 740
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+          }).from(reportEl);
+
+          await worker.toPdf().get("pdf").then((pdf) => {
+            const totalPages = pdf.internal.getNumberOfPages();
+            for (let p = totalPages; p > 1; p--) {
+              pdf.deletePage(p);
+            }
+          }).save();
+
+          if (offscreenHost.parentNode) {
+            document.body.removeChild(offscreenHost);
+          }
+          pdfAutoStatusBox.style.color = "var(--brick-green-dark)";
+          pdfAutoStatusBox.textContent = `✓ 已自動下載 1 頁 A4 PDF 成績記錄（加大字體版）：「${pdfFileName}」`;
+          return;
+        } catch (err) {
+          if (offscreenHost.parentNode) {
+            document.body.removeChild(offscreenHost);
+          }
+          console.warn("html2pdf fallback to print window:", err);
+        }
+      }
+
+      openPrintableReportWindow(reportEl, pdfFileName);
+    }
+
+    function openPrintableReportWindow(reportEl, pdfFileName) {
+      const printWin = window.open("", "_blank", "width=780,height=920");
+      if (printWin) {
+        printWin.document.open();
+        printWin.document.write(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>${pdfFileName}</title><style>@page{size:A4 portrait;margin:4mm;}body{margin:0;padding:0;background:#fff;}</style></head><body>${reportEl.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>`);
+        printWin.document.close();
+        pdfAutoStatusBox.style.color = "var(--brick-green-dark)";
+        pdfAutoStatusBox.textContent = "✓ 已開啟 1 頁 A4 成績單視窗，請選擇「儲存為 PDF」。";
+      } else {
+        pdfAutoStatusBox.style.color = "#854d0e";
+        pdfAutoStatusBox.textContent = "⚠ 瀏覽器攔截了彈出視窗，請點擊下方「📄 重新下載 PDF 成績記錄」按鈕。";
+      }
+    }
+
+    btnDownloadPdfAgain.addEventListener("click", () => {
+      generateAndDownloadPdfReport();
+    });
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateRandomChallenge() {
+      const picked10 = shuffleArray(challengeQuestionBank).slice(0, 10);
+      activeChallengeQuestions = picked10.map((item, idx) => {
+        const shuffledOpts = shuffleArray(item.options);
+        return {
+          qNum: idx + 1,
+          topic: item.topic,
+          q: item.q,
+          options: shuffledOpts,
+          correctText: item.correctText,
+          explain: item.explain
+        };
+      });
+
+      challengeScore = 0;
+      challengeUserSelections = [];
+      challengeUserAnswers = [];
+      challengeSubmitted = false;
+      challengeScoreBadge.textContent = "滿分 10 分";
+      challengeScoreBadge.style.background = "var(--brick-blue-light)";
+      challengeScoreBadge.style.color = "var(--brick-blue)";
+      challengeWarningMsg.style.display = "none";
+      btnSubmitChallenge.disabled = false;
+      btnSubmitChallenge.textContent = "提交作業並自動下載 PDF 成績記錄";
+      summaryBanner.style.display = "none";
+
+      const letters = ["A", "B", "C"];
+      challengeQuestionsContainer.innerHTML = activeChallengeQuestions.map((item, idx) => {
+        const optsHtml = item.options.map((optText, oIdx) => `
+          <label>
+            <input type="radio" name="ch_q_${idx}" value="${optText.replace(/"/g, '&quot;')}" />
+            <strong>${letters[oIdx]}.</strong> ${optText}
+          </label>
+        `).join("");
+
+        return `
+          <div class="ch-q-card" id="chCard_${idx}">
+            <div class="ch-q-title">
+              <span class="ch-q-tag">第 ${item.qNum} 題｜${item.topic}</span>
+              ${item.q}
+            </div>
+            <div class="ch-options">${optsHtml}</div>
+            <div class="ch-explain" id="chExplain_${idx}"></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateAttemptUI() {
+      if (isTeacherMode) {
+        attemptStatusBadge.textContent = "全關卡已解鎖";
+        return;
+      }
+      const used = getUsedAttemptsCount();
+      if (used >= MAX_COURSE_ATTEMPTS) {
+        attemptStatusBadge.textContent = `已完成 ${MAX_COURSE_ATTEMPTS} / ${MAX_COURSE_ATTEMPTS} 次`;
+        attemptStatusBadge.style.background = "var(--brick-red-bg)";
+        attemptStatusBadge.style.color = "var(--brick-red)";
+        btnRetryFullCourse.style.display = "none";
+        btnRetryInsideBanner.style.display = "none";
+      } else {
+        const displayNum = Math.min(used + 1, MAX_COURSE_ATTEMPTS);
+        attemptStatusBadge.textContent = `第 ${displayNum} / ${MAX_COURSE_ATTEMPTS} 次挑戰`;
+        attemptStatusBadge.style.background = "var(--brick-yellow-bg)";
+        attemptStatusBadge.style.color = "#854d0e";
+      }
+    }
+
+    function resetCourseStateForNewAttempt() {
+      for (let i = 0; i < stages.length; i++) {
+        stageScores[i] = 0;
+        stageAnswers[i] = "未作答";
+        stageTriesUsed[i] = 0;
+        stageStatus[i] = "unattempted";
+      }
+      homeCompleted = isTeacherMode;
+      unlockedStepIdx = isTeacherMode ? 7 : 0;
+      const hadPlayedBefore = maxReachedAudioTime > 0 || isDrivePlaying;
+      maxReachedAudioTime = 0;
+      isDrivePlaying = false;
+      stopDriveTimer();
+      selectedPlaybackRate = 1;
+      if (speedSelectorGroup) {
+        speedSelectorGroup.querySelectorAll(".speed-btn").forEach((b) => b.classList.toggle("active", b.dataset.rate === "1"));
+      }
+      try {
+        bgAudioPlayer.pause();
+        bgAudioPlayer.currentTime = 0;
+        bgAudioPlayer.playbackRate = 1;
+      } catch (e) {}
+      if (isDriveMode && hadPlayedBefore && driveRoundIframe.dataset.loadedSrc) {
+        driveRoundIframe.src = driveRoundIframe.dataset.loadedSrc;
+      }
+      if (drivePlayStatusLabel) {
+        drivePlayStatusLabel.textContent = "點擊圓鈕播放";
+        drivePlayStatusLabel.style.color = "var(--brick-blue)";
+      }
+      btnAudioPlayPause.textContent = "▶ 播放語音";
+      btnAudioPlayPause.classList.remove("yellow");
+      updateAudioProgressUI();
+      bgAudioStateHint.style.color = "var(--text-muted)";
+      bgAudioStateHint.textContent = "🔒 不可跳聽・支援 1x–2x 倍速";
+      if (isTeacherMode) {
+        homeAudioBadge.textContent = "自由瀏覽";
+        homeAudioBadge.style.color = "var(--brick-blue)";
+        btnEnterStage1.disabled = false;
+        btnEnterStage1.classList.add("green");
+        btnEnterStage1.textContent = "出發！進入第 1 關 →";
+      } else {
+        homeAudioBadge.textContent = "聽畢自動解鎖第 1 關";
+        homeAudioBadge.style.color = "var(--brick-blue)";
+        btnEnterStage1.disabled = true;
+        btnEnterStage1.classList.remove("green");
+        btnEnterStage1.textContent = "🔒 完整收聽語音後，即可進入第 1 關";
+      }
+
+      diagramMode = "safe";
+      modeSafeBtn.classList.add("active");
+      modeRiskBtn.classList.remove("active");
+      generateRandomChallenge();
+      updateAttemptUI();
+      loadStep(0);
+    }
+
+    function renderStepper() {
+      stepperContainer.innerHTML = "";
+      const allNodes = [
+        {
+          code: "🎧",
+          title: "語音導學",
+          stepIdx: 0,
+          status: homeCompleted ? "passed" : "unattempted",
+          tag: homeCompleted ? "完成" : "起點"
+        },
+        ...stages.map((s, i) => {
+          const st = stageStatus[i];
+          let tag = "2分";
+          if (st === "passed") tag = "+2分";
+          else if (st === "failed_locked" || st === "teacher_unlocked") tag = "0分";
+          return { code: s.code, title: s.shortTitle, stepIdx: i + 1, status: st, tag };
+        }),
+        {
+          code: "🏆",
+          title: "終極挑戰",
+          stepIdx: 7,
+          status: challengeSubmitted ? "passed" : "unattempted",
+          tag: challengeSubmitted ? `${challengeScore}/10` : "10分"
+        }
+      ];
+
+      allNodes.forEach((item, idx) => {
+        if (idx > 0) {
+          const prevStatus = allNodes[idx - 1].status;
+          const line = document.createElement("div");
+          let lineClass = "step-line";
+          if (prevStatus === "passed") lineClass += " completed";
+          else if (prevStatus === "teacher_unlocked") lineClass += " failed-zero";
+          line.className = lineClass;
+          stepperContainer.appendChild(line);
+        }
+
+        const node = document.createElement("div");
+        const isLocked = item.stepIdx > unlockedStepIdx;
+        const isActive = item.stepIdx === currentStepIdx;
+
+        let nodeClass = "step-node";
+        if (isLocked) nodeClass += " locked";
+        if (isActive) nodeClass += " active";
+        if (item.status === "passed") nodeClass += " completed";
+        else if (item.status === "failed_locked" || item.status === "teacher_unlocked") nodeClass += " failed-zero";
+        node.className = nodeClass;
+
+        let circleSymbol = item.code;
+        if (item.status === "passed") circleSymbol = "✓";
+        else if (item.status === "failed_locked" || item.status === "teacher_unlocked") circleSymbol = "0";
+
+        node.innerHTML = `
+          <div class="step-circle">${circleSymbol}</div>
+          <div class="step-label">${item.title}</div>
+          <div class="step-status">${isLocked ? "待解鎖" : item.tag}</div>
+        `;
+
+        node.addEventListener("click", () => {
+          if (!isLocked) {
+            loadStep(item.stepIdx);
+          }
+        });
+
+        stepperContainer.appendChild(node);
+      });
+
+      const baseScore = stageScores.reduce((a, b) => a + b, 0);
+      const grandTotal = baseScore + challengeScore;
+      totalScorePill.textContent = `⭐ 積分：${grandTotal} / 22`;
+      progressText.textContent = `目前站點：第 ${currentStepIdx + 1} / 8 站`;
+    }
+
+    function drawRoundRectCompat(ctx, x, y, w, h, r) {
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.rect(x, y, w, h);
+      }
+    }
+
+    function drawStageDiagram() {
+      if (currentStepIdx === 0 || currentStepIdx >= 7) {
+        requestAnimationFrame(drawStageDiagram);
+        return;
+      }
+
+      const stageIdx = currentStepIdx - 1;
+      const w = canvas.width;
+      const h = canvas.height;
+      const isSafe = diagramMode === "safe";
+      const pulse = Math.sin(animTick * 0.08) * 3;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = isSafe ? "#f4f9fe" : "#fef6f5";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = isSafe ? "#059669" : "#dc2626";
+      ctx.fillRect(0, 0, w, 36);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(
+        isSafe ? "✓ 正確分類與選材應用" : "✗ 常見誤區與風險辨析",
+        16,
+        23
+      );
+
+      function drawVectorBadge(cx, cy, radius, bgCol, strokeCol, symbol, label) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = bgCol;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = strokeCol;
+        ctx.stroke();
+
+        ctx.font = "26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(symbol, cx, cy);
+
+        ctx.fillStyle = strokeCol;
+        ctx.font = "bold 12px sans-serif";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(label, cx, cy + radius + 17);
+        ctx.restore();
+      }
+
+      function drawCompareCard(x, y, bw, bh, badgeText, lines, borderColor) {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        drawRoundRectCompat(ctx, x, y, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = borderColor;
+        ctx.beginPath();
+        drawRoundRectCompat(ctx, x + 12, y + 9, bw - 24, 23, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12.5px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(badgeText, x + 18, y + 25);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "600 12.5px sans-serif";
+        lines.forEach((line, i) => {
+          ctx.fillText(line, x + 14, y + 51 + i * 20);
+        });
+      }
+
+      const themeCol = isSafe ? "#059669" : "#dc2626";
+
+      if (stageIdx === 0) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, isSafe ? "🌿" : "❓", isSafe ? "天然材料" : "混淆天然與合成");
+        drawVectorBadge(88, 225, 36, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", isSafe ? "🏭" : "⚠️", isSafe ? "人造材料" : "錯判金屬與塑膠");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 天然材料（植物・動物・礦物）" : "1. 誤把合成纖維當天然材料", isSafe ? [
+          "✓ 植物：木材、竹、棉花、亞麻、天然橡膠",
+          "✓ 動物：羊毛、蠶絲、皮革、羽毛",
+          "✓ 礦物：石材、黏土、沙石、天然礦石"
+        ] : [
+          "✗ 誤以為尼龍（Nylon）是天然棉麻",
+          "✗ 忽視天然材料未經過度化學合成",
+          "✗ 將混凝土與玻璃誤當天然石材"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 人造材料（加工・改質・合成）" : "2. 忽略合金與再生材料分類", isSafe ? [
+          "✓ 塑膠（PE/PP/PET）、玻璃、陶瓷、混凝土",
+          "✓ 金屬與合金（鋼鐵、鋁合金、銅合金）",
+          "✓ 複合材料（碳纖維）與再生塑膠（rPET）"
+        ] : [
+          "✗ 以為不鏽鋼直接從礦山挖出即用",
+          "✗ 不懂分辨再生塑膠（rPET）與原生塑膠",
+          "→ 選材時無法兼顧環保與結構強度"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+
+      } else if (stageIdx === 1) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", "🔥", isSafe ? "熱塑性：可熱彎" : "熱固性：不可重塑");
+        drawVectorBadge(88, 225, 36, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, isSafe ? "💎" : "💥", isSafe ? "亞加力 PMMA" : "誤當玻璃猛力敲擊");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 熱塑性塑膠 vs 熱固性塑膠" : "1. 受熱特性混淆導致加工失敗", isSafe ? [
+          "✓ 熱塑性：加熱軟化可重塑回收，耐熱較弱",
+          "✓ 熱固性：固化後結構不可逆，耐熱穩定性高",
+          "→ 依產品耐熱與回收需求選配塑膠"
+        ] : [
+          "✗ 嘗試加熱折彎「熱固性塑膠」導致焦裂",
+          "✗ 用普通熱塑性塑膠盛載高溫沸水",
+          "✗ 誤以為所有塑膠都能熔化重塑"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 亞加力膠片（PMMA）優點" : "2. 亞加力加工誤區", isSafe ? [
+          "✓ 透光率達 92% 以上，耐候防水防曬",
+          "✓ 重量僅玻璃一半，抗衝擊力高出數倍",
+          "✓ 可切割、鑽孔、熱彎折及邊緣拋光"
+        ] : [
+          "✗ 誤以為亞加力無法進行熱彎折加工",
+          "✗ 切割後未拋光邊緣，影響透光度",
+          "✗ 誤以為亞加力比普通玻璃更重更易碎"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+
+      } else if (stageIdx === 2) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, "🌲", isSafe ? "軟木（針葉）" : "誤作高承重地板");
+        drawVectorBadge(88, 225, 36, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", "🌳", isSafe ? "硬木（闊葉）" : "忽略防潮差異");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 軟木（針葉樹材：松・杉・柏・檜）" : "1. 軟木選材誤區", isSafe ? [
+          "✓ 來自針葉樹，質輕易加工、價格親民",
+          "✓ 松木有木節油脂；杉/柏木輕巧具香氣",
+          "✓ 檜木紋理細緻，抗腐防蟲表現佳"
+        ] : [
+          "✗ 誤以為「軟木」就是軟木塞而無結構用途",
+          "✗ 未防腐的松木直接長期泡水使用",
+          "✗ 忽略軟木較易出現凹痕的限制"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 硬木（闊葉樹材：橡・胡桃・柚・櫸）" : "2. 硬木配對錯誤", isSafe ? [
+          "✓ 密度高結構堅硬耐磨，適合承重家具",
+          "✓ 橡木耐磨穩固；胡桃木深沉美觀",
+          "✓ 柚木天然油脂高，防潮抗蟲極佳"
+        ] : [
+          "✗ 用軟木代替橡木製作高耐磨地板",
+          "✗ 潮濕浴室選用不防潮木材而非柚木",
+          "→ 導致家具短期內受潮變形或刮花"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+
+      } else if (stageIdx === 3) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", "⚙️", isSafe ? "碳鋼：0.02–2.11%" : "含碳量混淆");
+        drawVectorBadge(88, 225, 36, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, "🏭", isSafe ? "鑄鐵（>2.11%）" : "鍛造鑄鐵斷裂");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 純鐵與碳鋼按含碳量選用" : "1. 碳鋼與純鐵錯配", isSafe ? [
+          "✓ 純鐵（<0.02%）：質軟，作變壓器鐵芯",
+          "✓ 低碳鋼（鋼筋）、中碳鋼（齒輪軸類）",
+          "✓ 高碳鋼（高硬度，作彈簧與刀具）"
+        ] : [
+          "✗ 用極軟純鐵製造高硬度切削刀具",
+          "✗ 誤以為「黑色金屬」是指表面漆成黑色",
+          "✗ 不了解含碳越高硬度越高但延展越低"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 不鏽鋼與鑄鐵特性" : "2. 鑄鐵與防鏽誤區", isSafe ? [
+          "✓ 不鏽鋼含鉻 ≥10.5%，抗腐蝕防鏽佳",
+          "✓ 鑄鐵（>2.11%）：質脆不可鍛造，流動好",
+          "→ 鑄鐵適合鑄造引擎缸體與機械底座"
+        ] : [
+          "✗ 嘗試用錘子鍛造鑄鐵導致脆裂",
+          "✗ 用普通低碳鋼充當不鏽鋼防鏽",
+          "→ 造成結構斷裂或嚴重生鏽"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+
+      } else if (stageIdx === 4) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, "✈️", isSafe ? "輕金屬：鋁鎂鈦" : "誤把鋼鐵當有色");
+        drawVectorBadge(88, 225, 36, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", "👑", isSafe ? "重・貴・稀有" : "導電與比重誤判");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 輕金屬與重金屬分工" : "1. 輕重金屬分類錯誤", isSafe ? [
+          "✓ 輕金屬（鋁、鎂、鈦）：輕巧比強度高",
+          "✓ 重金屬（銅、鋅、鉛、錫）：傳統工業基礎",
+          "→ 銅導電性極佳；鋁鈦適合輕量化結構"
+        ] : [
+          "✗ 誤以為「有色金屬」是指有顏色的金屬",
+          "✗ 將比重大的銅、鉛誤歸類為輕金屬",
+          "✗ 誤以為鋁合金和鈦合金含有鐵元素"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 貴金屬與稀有金屬價值" : "2. 忽略稀有金屬作用", isSafe ? [
+          "✓ 貴金屬（金、銀）：極穩定抗腐蝕",
+          "✓ 難熔（鎢、鉬）：耐高溫；稀土（釹、鈰）",
+          "✓ 稀有輕金屬（鋰、鈹）：儲能與光電關鍵"
+        ] : [
+          "✗ 誤以為普通銅線可取代金銀抗腐蝕接點",
+          "✗ 不認識鎢（高溫件）與鋰（電池）屬稀有金屬",
+          "→ 忽略現代電子與航太工業的關鍵材料"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+
+      } else if (stageIdx === 5) {
+        drawVectorBadge(88, 105, 36 + pulse * 0.4, isSafe ? "#eff6ff" : "#fef2f2", isSafe ? "#1d4ed8" : "#dc2626", "🌏", isSafe ? "70%開採/90%提煉" : "非法盜採污染");
+        drawVectorBadge(88, 225, 36, isSafe ? "#ecfdf5" : "#fef2f2", themeCol, isSafe ? "♻️" : "🗑️", isSafe ? "WEEE·PARK 回收" : "亂棄電子廢物");
+
+        drawCompareCard(176, 48, 362, 110, isSafe ? "1. 中國稀土優勢與科技應用" : "1. 過度開採與洩密風險", isSafe ? [
+          "✓ 佔全球 70% 開採、90% 提煉、99.9% 重稀土",
+          "✓ 釹鏑鋱：電動車馬達與風電永磁體核心",
+          "✓ 鎵鍺銦：晶片、光纖與感測器必需品"
+        ] : [
+          "✗ 違規提煉與偷排會嚴重破壞生態水質",
+          "✗ 忽略稀有金屬在國防與新能源的地位",
+          "✗ 洩露儲量、提煉技術或物流機密危害安全"
+        ], themeCol);
+
+        drawCompareCard(176, 174, 362, 110, isSafe ? "2. 小市民踐行資源安全" : "2. 浪費資源與忽視保密", isSafe ? [
+          "✓ 「四電一腦」交 WEEE·PARK、電池交綠在區區",
+          "✓ 參與以舊換新、以修代換延長電子壽命",
+          "✓ 舉報非法盜採，嚴守資料與技術保密"
+        ] : [
+          "✗ 把舊手機、充電池隨意丟進一般垃圾桶",
+          "✗ 盲目追新款丟棄仍可維修的電子產品",
+          "✗ 對非法採礦或異常打探視若無睹"
+        ], isSafe ? "#1d4ed8" : "#dc2626");
+      }
+
+      animTick++;
+      requestAnimationFrame(drawStageDiagram);
+    }
+
+    function loadStep(stepIdx) {
+      currentStepIdx = stepIdx;
+
+      if (stepIdx === 0) {
+        homeIntroStage.style.display = "grid";
+        regularStageGrid.style.display = "none";
+        finalStageContainer.style.display = "none";
+        refreshDriveResourceLinks();
+        renderStepper();
+        return;
+      }
+
+      if (stepIdx === 7) {
+        homeIntroStage.style.display = "none";
+        regularStageGrid.style.display = "none";
+        finalStageContainer.style.display = "flex";
+        refreshDriveResourceLinks();
+        renderStepper();
+        return;
+      }
+
+      homeIntroStage.style.display = "none";
+      regularStageGrid.style.display = "grid";
+      finalStageContainer.style.display = "none";
+
+      const idx = stepIdx - 1;
+      const st = stages[idx];
+      const status = stageStatus[idx];
+      const triesUsed = stageTriesUsed[idx];
+      const triesLeft = Math.max(0, MAX_STAGE_TRIES - triesUsed);
+
+      diagramTitle.textContent = st.diagramTitle;
+      controlPrompt.textContent = st.controlPrompt;
+      stageObjective.textContent = st.objective;
+
+      stageVisualCards.innerHTML = st.visualCards.map(vc => `
+        <div class="vp-card">
+          <div class="vp-header">
+            <span>${vc.icon}</span>
+            <span class="vp-keyword ${vc.isAlert ? "alert" : ""}">${vc.keyword}</span>
+          </div>
+          <div class="vp-desc">${vc.desc}</div>
+        </div>
+      `).join("");
+
+      canvas.style.display = "block";
+      diagramControlsBar.style.display = "flex";
+
+      cpBadge.textContent = `第 ${st.code} 關（2 分）`;
+      cpQuestion.textContent = st.question;
+
+      if (status === "passed") {
+        stageScoreBadge.textContent = "已過關（+2 分）";
+        stageScoreBadge.style.background = "var(--brick-green-bg)";
+        stageScoreBadge.style.color = "var(--brick-green-dark)";
+        cpTriesPill.textContent = `第 ${triesUsed} 次答對`;
+        cpTriesPill.style.background = "var(--brick-green-bg)";
+        cpTriesPill.style.color = "var(--brick-green-dark)";
+      } else if (status === "failed_locked" || status === "teacher_unlocked") {
+        stageScoreBadge.textContent = "已鎖定（0 分）";
+        stageScoreBadge.style.background = "var(--brick-red-bg)";
+        stageScoreBadge.style.color = "var(--brick-red)";
+        cpTriesPill.textContent = "機會已用完";
+        cpTriesPill.style.background = "var(--brick-red-bg)";
+        cpTriesPill.style.color = "var(--brick-red)";
+      } else {
+        stageScoreBadge.textContent = "待挑戰";
+        stageScoreBadge.style.background = "var(--brick-blue-light)";
+        stageScoreBadge.style.color = "var(--brick-blue)";
+        cpTriesPill.textContent = `剩餘機會：${triesLeft} / ${MAX_STAGE_TRIES} 次`;
+        cpTriesPill.style.background = "var(--brick-yellow-bg)";
+        cpTriesPill.style.color = "#854d0e";
+      }
+
+      const isOptionLocked = status === "passed" || status === "failed_locked" || status === "teacher_unlocked";
+      cpOptions.innerHTML = st.options.map(opt => {
+        const isChecked = stageAnswers[idx] === opt.key;
+        return `
+          <label class="${isOptionLocked ? "disabled-opt" : ""}">
+            <input type="radio" name="cpChoice" value="${opt.key}" ${isChecked ? "checked" : ""} ${isOptionLocked ? "disabled" : ""} />
+            <span>${opt.text}</span>
+          </label>
+        `;
+      }).join("");
+
+      submitAnsBtn.disabled = isOptionLocked;
+      nextStageBtn.style.display = "none";
+      btnTeacherUnlockNext.style.display = "none";
+
+      if (status === "passed") {
+        feedbackMsg.style.display = "block";
+        feedbackMsg.className = "feedback-msg pass";
+        feedbackMsg.textContent = st.explanationPass;
+        nextStageBtn.style.display = "inline-flex";
+        nextStageBtn.textContent = idx === 5 ? "進入終極大挑戰 →" : "前往下一關 →";
+      } else if (status === "failed_locked") {
+        feedbackMsg.style.display = "block";
+        feedbackMsg.className = "feedback-msg fail";
+        feedbackMsg.innerHTML = `<strong>【2 次作答皆錯，本題記 0 分】</strong><br/>正確答案為 <strong>${st.correctKey}</strong>。${st.explanationFail}<br/>請舉手請老師核實後按「老師解鎖」。`;
+        btnTeacherUnlockNext.style.display = "inline-flex";
+      } else if (status === "teacher_unlocked") {
+        feedbackMsg.style.display = "block";
+        feedbackMsg.className = "feedback-msg warn";
+        feedbackMsg.innerHTML = `<strong>【老師已解鎖（本題 0 分）】</strong><br/>正確答案為 <strong>${st.correctKey}</strong>。${st.explanationFail}`;
+        nextStageBtn.style.display = "inline-flex";
+        nextStageBtn.textContent = idx === 5 ? "進入終極大挑戰 →" : "前往下一關 →";
+      } else if (triesUsed === 1) {
+        feedbackMsg.style.display = "block";
+        feedbackMsg.className = "feedback-msg warn";
+        feedbackMsg.innerHTML = `<strong>差一點點！</strong>${st.explanationFail}<br/>還有 <strong>最後 1 次</strong>機會，參考左側圖解再試一次！`;
+      } else {
+        feedbackMsg.style.display = "none";
+      }
+
+      renderStepper();
+    }
+
+    submitAnsBtn.addEventListener("click", () => {
+      if (currentStepIdx < 1 || currentStepIdx > 6) return;
+      const idx = currentStepIdx - 1;
+      const status = stageStatus[idx];
+      if (status === "passed" || status === "failed_locked" || status === "teacher_unlocked") return;
+
+      const selected = document.querySelector('input[name="cpChoice"]:checked');
+      if (!selected) {
+        feedbackMsg.style.display = "block";
+        feedbackMsg.className = "feedback-msg fail";
+        feedbackMsg.textContent = "請先點選 A、B 或 C，再按「提交答案」。";
+        return;
+      }
+
+      const st = stages[idx];
+      stageAnswers[idx] = selected.value;
+      stageTriesUsed[idx] += 1;
+
+      if (selected.value === st.correctKey) {
+        stageScores[idx] = 2;
+        stageStatus[idx] = "passed";
+        if (currentStepIdx === unlockedStepIdx && unlockedStepIdx < 7) {
+          unlockedStepIdx++;
+        }
+        loadStep(currentStepIdx);
+      } else {
+        if (stageTriesUsed[idx] >= MAX_STAGE_TRIES) {
+          stageScores[idx] = 0;
+          stageStatus[idx] = "failed_locked";
+        }
+        loadStep(currentStepIdx);
+      }
+    });
+
+    btnTeacherUnlockNext.addEventListener("click", () => {
+      if (currentStepIdx < 1 || currentStepIdx > 6) return;
+      const idx = currentStepIdx - 1;
+      if (stageStatus[idx] !== "failed_locked") return;
+
+      const confirmed = confirm(`【教師確認】\n同學 ${studentInfo.stuClass} (${studentInfo.stuNo}) ${studentInfo.stuName} 本關 2 次皆錯（記 0 分）。\n確定解鎖並進入下一關嗎？`);
+      if (!confirmed) return;
+
+      stageStatus[idx] = "teacher_unlocked";
+      if (currentStepIdx === unlockedStepIdx && unlockedStepIdx < 7) {
+        unlockedStepIdx++;
+      }
+      loadStep(currentStepIdx + 1);
+    });
+
+    nextStageBtn.addEventListener("click", () => {
+      if (currentStepIdx < unlockedStepIdx) {
+        loadStep(currentStepIdx + 1);
+      }
+    });
+
+    btnSubmitChallenge.addEventListener("click", () => {
+      if (challengeSubmitted) return;
+
+      for (let i = 0; i < activeChallengeQuestions.length; i++) {
+        const chosen = document.querySelector(`input[name="ch_q_${i}"]:checked`);
+        if (!chosen) {
+          challengeWarningMsg.style.display = "block";
+          challengeWarningMsg.className = "feedback-msg fail";
+          challengeWarningMsg.textContent = `請完成全部 10 題再提交！（第 ${i + 1} 題尚未作答）`;
+          return;
+        }
+      }
+
+      challengeWarningMsg.style.display = "none";
+      let score = 0;
+      challengeUserSelections = [];
+      challengeUserAnswers = [];
+
+      activeChallengeQuestions.forEach((item, idx) => {
+        const chosen = document.querySelector(`input[name="ch_q_${idx}"]:checked`).value;
+        challengeUserSelections.push(chosen);
+        const cardEl = document.getElementById(`chCard_${idx}`);
+        const expEl = document.getElementById(`chExplain_${idx}`);
+        const isRight = chosen === item.correctText;
+
+        challengeUserAnswers.push(`Q${idx + 1}[${item.topic}]:${isRight ? "對(1)" : "錯(0)"}`);
+        document.querySelectorAll(`input[name="ch_q_${idx}"]`).forEach(inp => inp.disabled = true);
+
+        if (isRight) {
+          score += 1;
+          cardEl.classList.add("graded-correct");
+          expEl.className = "ch-explain ok";
+          expEl.style.display = "block";
+          expEl.textContent = `✓ 答對（+1 分）！${item.explain}`;
+        } else {
+          cardEl.classList.add("graded-wrong");
+          expEl.className = "ch-explain no";
+          expEl.style.display = "block";
+          expEl.textContent = `✗ 答錯（0 分）。正確答案：「${item.correctText}」。${item.explain}`;
+        }
+      });
+
+      challengeScore = score;
+      challengeSubmitted = true;
+      btnSubmitChallenge.disabled = true;
+      btnSubmitChallenge.textContent = "已完成本次作業提交";
+
+      const usedNow = incrementUsedAttemptsCount();
+      updateAttemptUI();
+
+      challengeScoreBadge.textContent = `得分：${challengeScore} / 10 分`;
+      challengeScoreBadge.style.background = "var(--brick-green-bg)";
+      challengeScoreBadge.style.color = "var(--brick-green-dark)";
+
+      const baseScore = stageScores.reduce((a, b) => a + b, 0);
+      const grandTotal = baseScore + challengeScore;
+      const nowStr = new Date().toLocaleString("zh-HK");
+
+      summaryBanner.style.display = "block";
+      finalSummaryText.textContent = `${studentInfo.stuClass} (${studentInfo.stuNo}) ${studentInfo.stuName}（第 ${usedNow} 次），前 6 關獲 ${baseScore} 分，終極挑戰獲 ${challengeScore} 分，總分：${grandTotal} / 22 分！`;
+
+      recordPreviewBox.textContent = `工作表：${TARGET_TAB_NAME} ｜ 姓名：${studentInfo.stuName} ｜ 班別：${studentInfo.stuClass} ｜ 班號：${studentInfo.stuNo} ｜ 第 ${usedNow} 次 ｜ 各關：[1:${stageAnswers[0]}(${stageScores[0]}分), 2:${stageAnswers[1]}(${stageScores[1]}分), 3:${stageAnswers[2]}(${stageScores[2]}分), 4A:${stageAnswers[3]}(${stageScores[3]}分), 4B:${stageAnswers[4]}(${stageScores[4]}分), 4C:${stageAnswers[5]}(${stageScores[5]}分)] ｜ 挑戰：${challengeScore}/10分 ｜ 總分：${grandTotal}/22分`;
+
+      latestRecordPayload = {
+        courseCode: COURSE_CODE,
+        courseName: COURSE_NAME,
+        timestamp: nowStr,
+        stuClass: studentInfo.stuClass,
+        stuNo: studentInfo.stuNo,
+        stuName: studentInfo.stuName,
+        stuGender: studentInfo.stuGender,
+        attemptLabel: `第 ${usedNow} 次`,
+        stage1: `${stageAnswers[0]} (${stageScores[0]}分)`,
+        stage2: `${stageAnswers[1]} (${stageScores[1]}分)`,
+        stage3: `${stageAnswers[2]} (${stageScores[2]}分)`,
+        stage4A: `${stageAnswers[3]} (${stageScores[3]}分)`,
+        stage4B: `${stageAnswers[4]} (${stageScores[4]}分)`,
+        stage4C: `${stageAnswers[5]} (${stageScores[5]}分)`,
+        challengeScore: challengeScore,
+        grandTotal: grandTotal,
+        maxScore: 22,
+        challengeDetails: challengeUserAnswers.join(" ; ")
+      };
+
+      sendScoresToGoogleSheet(latestRecordPayload);
+      generateAndDownloadPdfReport();
+
+      if (!isTeacherMode && usedNow < MAX_COURSE_ATTEMPTS) {
+        btnRetryFullCourse.style.display = "inline-flex";
+        btnRetryInsideBanner.style.display = "inline-flex";
+      } else {
+        btnRetryFullCourse.style.display = "none";
+        btnRetryInsideBanner.style.display = "none";
+      }
+
+      renderStepper();
+    });
+
+    function handleRetryCourse() {
+      const used = getUsedAttemptsCount();
+      if (!isTeacherMode && used >= MAX_COURSE_ATTEMPTS) {
+        alert(`你已完成全部 ${MAX_COURSE_ATTEMPTS} 次作答機會。`);
+        return;
+      }
+      resetCourseStateForNewAttempt();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    btnRetryFullCourse.addEventListener("click", handleRetryCourse);
+    btnRetryInsideBanner.addEventListener("click", handleRetryCourse);
+
+    modeSafeBtn.addEventListener("click", () => {
+      diagramMode = "safe";
+      modeSafeBtn.classList.add("active");
+      modeRiskBtn.classList.remove("active");
+    });
+
+    modeRiskBtn.addEventListener("click", () => {
+      diagramMode = "risk";
+      modeRiskBtn.classList.add("active");
+      modeSafeBtn.classList.remove("active");
+    });
+
+    exportCsvBtn.addEventListener("click", () => {
+      if (!latestRecordPayload) return;
+      const p = latestRecordPayload;
+      const header = "\uFEFF課程編號,課程名稱,提交時間,班別,班號,姓名,性別,嘗試次數,第1關_天然與人造,第2關_塑膠與亞加力,第3關_木材分類,第4A關_黑色金屬,第4B關_有色金屬,第4C關_稀有金屬與安全,終極挑戰10題得分,總分,滿分,終極挑戰詳細作答紀錄\n";
+      const row = `"${p.courseCode}","${p.courseName}","${p.timestamp}","${p.stuClass}","${p.stuNo}","${p.stuName}","${p.stuGender}","${p.attemptLabel}","${p.stage1}","${p.stage2}","${p.stage3}","${p.stage4A}","${p.stage4B}","${p.stage4C}",${p.challengeScore},${p.grandTotal},${p.maxScore},"${p.challengeDetails}"\n`;
+
+      const blob = new Blob([header + row], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${p.courseCode}_${p.courseName}_${p.stuClass}_${p.stuNo}_${p.stuName}_${p.attemptLabel}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // 初始化
+    detectInAppWebView();
+    updateApiStatusIndicator();
+    refreshDriveResourceLinks();
+    generateRandomChallenge();
+    loadStep(0);
+    drawStageDiagram();
+  </script>
+</body>
+</html>
